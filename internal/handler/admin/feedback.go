@@ -12,9 +12,11 @@ import (
 	"video-service/internal/pkg/oplog"
 	"video-service/internal/pkg/response"
 	"video-service/internal/repository"
+	"video-service/internal/service"
 	"video-service/pkg/infrastructure/database"
 
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 	"gorm.io/gorm"
 )
 
@@ -22,15 +24,17 @@ const feedbackRemarkMaxRunes = 1000
 
 // FeedbackHandler 用户反馈管理
 type FeedbackHandler struct {
-	feedbackRepo repository.FeedbackRepository
-	adminRepo    repository.AdminRepository
+	feedbackRepo    repository.FeedbackRepository
+	adminRepo       repository.AdminRepository
+	userMessageSvc  service.UserMessageService
 }
 
 // NewFeedbackHandler 创建反馈管理处理器
 func NewFeedbackHandler() *FeedbackHandler {
 	return &FeedbackHandler{
-		feedbackRepo: repository.NewFeedbackRepository(),
-		adminRepo:    repository.NewAdminRepository(),
+		feedbackRepo:   repository.NewFeedbackRepository(),
+		adminRepo:      repository.NewAdminRepository(),
+		userMessageSvc: service.NewUserMessageService(),
 	}
 }
 
@@ -50,6 +54,7 @@ type FeedbackListRequest struct {
 type UpdateFeedbackRequest struct {
 	Status      string  `json:"status" binding:"required"`
 	AdminRemark *string `json:"admin_remark"`
+	NotifyUser  *bool   `json:"notify_user"` // 终态时是否通知用户；nil 默认 true
 }
 
 // FeedbackResponse 反馈列表/详情响应
@@ -226,6 +231,7 @@ func (h *FeedbackHandler) Update(c *gin.Context) {
 		response.Error(c, errors.CodeInternalErr, "查询反馈失败")
 		return
 	}
+	oldStatus := feedback.Status
 	before := gin.H{
 		"id":           feedback.ID,
 		"status":       feedback.Status,
@@ -265,6 +271,30 @@ func (h *FeedbackHandler) Update(c *gin.Context) {
 		return
 	}
 
+	notified := false
+	shouldNotify := req.NotifyUser == nil || *req.NotifyUser
+	if shouldNotify && model.IsFeedbackTerminalStatus(status) && oldStatus != status {
+		if err := h.userMessageSvc.NotifyFeedbackHandled(service.NotifyFeedbackHandledRequest{
+			UserID:        feedback.UserID,
+			FeedbackID:    feedback.ID,
+			Source:        feedback.Source,
+			Status:        feedback.Status,
+			VideoTitle:    feedback.VideoTitle,
+			SearchKeyword: feedback.SearchKeyword,
+			ProblemType:   feedback.ProblemType,
+			AdminRemark:   feedback.AdminRemark,
+		}); err != nil {
+			// 反馈状态已更新成功，通知失败只记日志，不回滚
+			zap.L().Warn("反馈处理站内信通知失败",
+				zap.Int64("feedback_id", feedback.ID),
+				zap.Int64("user_id", feedback.UserID),
+				zap.Error(err),
+			)
+		} else {
+			notified = true
+		}
+	}
+
 	oplog.Record(c, oplog.Entry{
 		Action:     oplog.ActionUpdate,
 		ObjectType: oplog.ObjectFeedback,
@@ -278,13 +308,44 @@ func (h *FeedbackHandler) Update(c *gin.Context) {
 			"handled_by":   feedback.HandledBy,
 			"video_title":  feedback.VideoTitle,
 			"source":       feedback.Source,
+			"notified":     notified,
 		},
 		Success: true,
 	})
 
 	userNames := h.loadUserNames([]int64{feedback.UserID})
 	adminNames := h.loadAdminNames(collectHandledByIDs([]model.VideoFeedback{*feedback}))
-	response.Success(c, toFeedbackResponse(feedback, userNames, adminNames))
+	resp := toFeedbackResponse(feedback, userNames, adminNames)
+	response.Success(c, gin.H{
+		"feedback": resp,
+		"notified": notified,
+		// 兼容旧前端：保留原扁平字段
+		"id":              resp.ID,
+		"user_id":         resp.UserID,
+		"username":        resp.Username,
+		"nickname":        resp.Nickname,
+		"source":          resp.Source,
+		"source_label":    resp.SourceLabel,
+		"video_id":        resp.VideoID,
+		"episode_id":      resp.EpisodeID,
+		"episode_number":  resp.EpisodeNumber,
+		"video_title":     resp.VideoTitle,
+		"search_keyword":  resp.SearchKeyword,
+		"problem_type":    resp.ProblemType,
+		"problem_label":   resp.ProblemLabel,
+		"content":         resp.Content,
+		"contact":         resp.Contact,
+		"status":          resp.Status,
+		"status_label":    resp.StatusLabel,
+		"admin_remark":    resp.AdminRemark,
+		"handled_by":      resp.HandledBy,
+		"handled_by_name": resp.HandledByName,
+		"handled_at":      resp.HandledAt,
+		"client_device":   resp.ClientDevice,
+		"client_ip":       resp.ClientIP,
+		"created_at":      resp.CreatedAt,
+		"updated_at":      resp.UpdatedAt,
+	})
 }
 
 func collectFeedbackUserIDs(list []model.VideoFeedback) []int64 {

@@ -182,6 +182,12 @@
               placeholder="记录处理说明，便于后续追踪"
             />
           </el-form-item>
+          <el-form-item label="通知用户">
+            <el-checkbox v-model="handleForm.notify_user">
+              处理完成后发送站内信
+            </el-checkbox>
+            <div class="notify-hint">仅在状态变为已解决 / 已驳回 / 已关闭时发送</div>
+          </el-form-item>
           <el-form-item>
             <el-button type="primary" :loading="saving" @click="saveHandle">保存处理</el-button>
           </el-form-item>
@@ -257,7 +263,8 @@ const current = ref(null)
 const saving = ref(false)
 const handleForm = reactive({
   status: 'pending',
-  admin_remark: ''
+  admin_remark: '',
+  notify_user: true
 })
 
 const statusTagType = (status) => {
@@ -347,6 +354,7 @@ const openDetail = async (row) => {
     current.value = response.data.data
     handleForm.status = response.data.data.status || 'pending'
     handleForm.admin_remark = response.data.data.admin_remark || ''
+    handleForm.notify_user = true
     detailVisible.value = true
   } catch (error) {
     console.error('获取反馈详情失败:', error)
@@ -364,14 +372,20 @@ const saveHandle = async () => {
   try {
     const response = await axios.put(`/admin/feedbacks/${current.value.id}`, {
       status: handleForm.status,
-      admin_remark: handleForm.admin_remark
+      admin_remark: handleForm.admin_remark,
+      notify_user: handleForm.notify_user
     })
     if (response.data.code !== 0) {
       ElMessage.error(response.data.message || '保存失败')
       return
     }
-    current.value = response.data.data
-    ElMessage.success('已更新处理状态')
+    const data = response.data.data || {}
+    current.value = data.feedback || data
+    if (data.notified) {
+      ElMessage.success('已更新处理状态，并已通知用户')
+    } else {
+      ElMessage.success('已更新处理状态')
+    }
     getFeedbackList()
   } catch (error) {
     console.error('更新反馈失败:', error)
@@ -457,6 +471,13 @@ onMounted(() => {
   min-height: 0;
   width: 100%;
   overflow: hidden;
+}
+
+.notify-hint {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #909399;
+  line-height: 1.4;
 }
 
 .detail-body {

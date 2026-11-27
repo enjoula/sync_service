@@ -59,9 +59,9 @@ func InitMySQL() {
 
 	zap.L().Info("mysql connected")
 
-	// 仅对新增审计表做 AutoMigrate，其余表仍通过 migrations 手工维护
-	if err := DB.AutoMigrate(&model.AdminOperationLog{}); err != nil {
-		zap.L().Warn("admin_operation_logs 自动迁移失败", zap.Error(err))
+	// 仅对新增表做 AutoMigrate，其余表仍通过 migrations 手工维护
+	if err := DB.AutoMigrate(&model.AdminOperationLog{}, &model.UserMessage{}); err != nil {
+		zap.L().Warn("新增表自动迁移失败", zap.Error(err))
 	}
 
 	// 注意：其余表结构需要通过执行 migrations 文件手动初始化

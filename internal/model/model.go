@@ -392,6 +392,36 @@ func (VideoFeedback) TableName() string {
 	return "feedbacks"
 }
 
+// 用户站内信类型
+const (
+	UserMessageTypeFeedbackHandled = "feedback_handled" // 反馈/搜索无结果已处理通知
+)
+
+// IsFeedbackTerminalStatus 是否为反馈终态（可触发站内信）
+func IsFeedbackTerminalStatus(status string) bool {
+	return status == FeedbackStatusResolved ||
+		status == FeedbackStatusRejected ||
+		status == FeedbackStatusClosed
+}
+
+// UserMessage 用户站内信（个人定向，与 video_service 共用 user_messages 表）
+type UserMessage struct {
+	ID            int64     `gorm:"primaryKey;autoIncrement;comment:消息ID" json:"id"`
+	UserID        int64     `gorm:"column:user_id;not null;index:idx_user_messages_user_created,priority:1;index:idx_user_messages_user_read,priority:1;comment:接收用户ID" json:"user_id"`
+	Title         string    `gorm:"size:120;not null;comment:消息标题" json:"title"`
+	Content       string    `gorm:"type:text;not null;comment:消息内容" json:"content"`
+	Type          string    `gorm:"size:32;not null;default:feedback_handled;comment:消息类型(feedback_handled等)" json:"type"`
+	RefFeedbackID *int64    `gorm:"column:ref_feedback_id;index:idx_user_messages_ref_feedback;comment:关联反馈ID(可选)" json:"ref_feedback_id"`
+	IsRead        bool      `gorm:"column:is_read;not null;default:0;index:idx_user_messages_user_read,priority:2;comment:是否已读(0未读/1已读)" json:"is_read"`
+	CreatedAt     time.Time `gorm:"autoCreateTime;index:idx_user_messages_user_created,priority:2;comment:创建时间" json:"created_at"`
+	UpdatedAt     time.Time `gorm:"autoUpdateTime;comment:更新时间" json:"updated_at"`
+}
+
+// TableName 指定用户站内信表名
+func (UserMessage) TableName() string {
+	return "user_messages"
+}
+
 // AdminOperationLog 管理员操作日志（增删改审计）
 type AdminOperationLog struct {
 	ID            int64     `gorm:"primaryKey;autoIncrement;comment:日志ID" json:"id"`
