@@ -186,7 +186,7 @@
             <el-checkbox v-model="handleForm.notify_user">
               处理完成后发送站内信
             </el-checkbox>
-            <div class="notify-hint">仅在状态变为已解决 / 已驳回 / 已关闭时发送</div>
+            <div class="notify-hint">仅在状态变为已上架 / 已驳回 / 已关闭时发送</div>
           </el-form-item>
           <el-form-item>
             <el-button type="primary" :loading="saving" @click="saveHandle">保存处理</el-button>
@@ -224,12 +224,12 @@ const sourceOptions = [
 const statusOptions = [
   { value: 'pending', label: '待处理' },
   { value: 'processing', label: '处理中' },
-  { value: 'resolved', label: '已解决' },
+  { value: 'resolved', label: '已上架' },
   { value: 'rejected', label: '已驳回' },
   { value: 'closed', label: '已关闭' }
 ]
 
-/** 默认不展示已解决 / 已驳回 / 已关闭 */
+/** 默认不展示已上架 / 已驳回 / 已关闭 */
 const DEFAULT_STATUSES = ['pending', 'processing']
 
 const problemTypeOptions = [

@@ -336,10 +336,10 @@ func (r *videoRepository) FindVideosWithPagination(limit, offset int, title stri
 		return nil, 0, err
 	}
 
-	// 按创建时间倒序查询，带分页
-	err := query.Order("created_at DESC"). // 按创建时间倒序
-						Limit(limit).Offset(offset).
-						Find(&videos).Error
+	// 按主键 id 倒序：后插入的在前
+	err := query.Order("id DESC").
+		Limit(limit).Offset(offset).
+		Find(&videos).Error
 	if err != nil {
 		return nil, 0, err
 	}

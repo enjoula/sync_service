@@ -353,7 +353,7 @@ const (
 var ValidFeedbackStatuses = map[string]string{
 	FeedbackStatusPending:    "待处理",
 	FeedbackStatusProcessing: "处理中",
-	FeedbackStatusResolved:   "已解决",
+	FeedbackStatusResolved:   "已上架",
 	FeedbackStatusRejected:   "已驳回",
 	FeedbackStatusClosed:     "已关闭",
 }
