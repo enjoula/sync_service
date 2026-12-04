@@ -95,16 +95,16 @@ func parseDoubanID(v interface{}) (int64, bool) {
 	}
 }
 
-// searchSourcePriorityUnknown 表示 source 不在允许范围内（dyttzy / ruyi / ffzy）
+// searchSourcePriorityUnknown 表示 source 不在允许范围内（dyttzy / ffzy / ruyi）
 const searchSourcePriorityUnknown = 100
 
 func getSearchSourcePriority(source string) int {
 	switch strings.ToLower(strings.TrimSpace(source)) {
 	case "dyttzy":
 		return 0
-	case "ruyi":
-		return 1
 	case "ffzy":
+		return 1
+	case "ruyi":
 		return 2
 	default:
 		return searchSourcePriorityUnknown
@@ -1403,8 +1403,9 @@ func (s *DoubanSyncService) searchAndSavePlayURLsForVideo(video *model.Video) er
 	// 结果过滤与择优规则：
 	// 1. 过滤：result.douban_id 等于 video.source_id
 	// 2. 过滤：标题中包含解说、粤语、加更 关键字的 -> 丢弃
-	// 3. 过滤：数据源是否在白名单内 (dyttzy / ruyi / ffzy)？否 -> 丢弃
-	// 4. 择优：多源共存时，仅选最高优先级的一家 (dyttzy > ruyi > ffzy)
+	// 3. 过滤：数据源是否在白名单内 (dyttzy / ffzy / ruyi)？否 -> 丢弃
+	// 4. 择优：多源共存时，仅选最高优先级的一家 (dyttzy > ffzy > ruyi)
+	// 5. 兜底：当没有任何结果匹配时，若存在 title 完全匹配且 douban_id 为 0 的数据则选用
 	var selectedResult *SearchResult
 	bestPriority := searchSourcePriorityUnknown
 	for i := range searchResponse.Results {
@@ -1424,16 +1425,41 @@ func (s *DoubanSyncService) searchAndSavePlayURLsForVideo(video *model.Video) er
 			continue
 		}
 
-		// 3. 过滤：数据源是否在白名单内 (dyttzy / ruyi / ffzy)？否 -> 丢弃
+		// 3. 过滤：数据源是否在白名单内 (dyttzy / ffzy / ruyi)？否 -> 丢弃
 		priority := getSearchSourcePriority(result.Source)
 		if priority == searchSourcePriorityUnknown {
 			continue
 		}
 
-		// 4. 择优：多源共存时，仅选最高优先级的一家 (dyttzy > ruyi > ffzy)
+		// 4. 择优：多源共存时，仅选最高优先级的一家 (dyttzy > ffzy > ruyi)
 		if selectedResult == nil || priority < bestPriority {
 			selectedResult = result
 			bestPriority = priority
+		}
+	}
+
+	// 5. 兜底：主规则无命中时，选用 title 完全匹配且 douban_id 为 0 的结果
+	if selectedResult == nil {
+		bestPriority = searchSourcePriorityUnknown
+		for i := range searchResponse.Results {
+			result := &searchResponse.Results[i]
+
+			resDoubanID, ok := parseDoubanID(result.DoubanID)
+			if !ok || resDoubanID != 0 {
+				continue
+			}
+			if result.Title != video.Title {
+				continue
+			}
+			if strings.Contains(result.Title, "解说") || strings.Contains(result.Title, "粤语") || strings.Contains(result.Title, "加更") {
+				continue
+			}
+			// 多条兜底候选时仍按 dyttzy > ffzy > ruyi 择优；其它源也可作为最后候选
+			priority := getSearchSourcePriority(result.Source)
+			if selectedResult == nil || priority < bestPriority {
+				selectedResult = result
+				bestPriority = priority
+			}
 		}
 	}
 	if selectedResult == nil {

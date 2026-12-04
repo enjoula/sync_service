@@ -44,37 +44,45 @@
     <el-card class="list-card" shadow="hover">
       <div class="list-card-stretch">
         <div class="oplog-table-scroll">
-          <el-table :data="logList" class="oplog-list-table" border height="100%" v-loading="loading">
-            <el-table-column prop="id" label="ID" width="80" fixed />
-            <el-table-column prop="created_at" label="操作时间" width="165" />
-            <el-table-column prop="admin_username" label="操作人" width="120" show-overflow-tooltip />
-            <el-table-column label="类型" width="80">
+          <el-table
+            :data="logList"
+            class="oplog-list-table"
+            border
+            allow-drag-last-column
+            height="100%"
+            v-loading="loading"
+            @header-dragend="onOplogColDragEnd"
+          >
+            <el-table-column prop="id" label="ID" :width="oplogColWidth('id', 80)" fixed />
+            <el-table-column prop="created_at" label="操作时间" :width="oplogColWidth('created_at', 165)" />
+            <el-table-column prop="admin_username" label="操作人" :width="oplogColWidth('admin_username', 120)" show-overflow-tooltip />
+            <el-table-column column-key="action" label="类型" :width="oplogColWidth('action', 80)">
               <template #default="scope">
                 {{ scope.row.action_label || scope.row.action }}
               </template>
             </el-table-column>
-            <el-table-column label="对象" width="110">
+            <el-table-column column-key="object_type" label="对象" :width="oplogColWidth('object_type', 110)">
               <template #default="scope">
                 {{ scope.row.object_label || scope.row.object_type }}
               </template>
             </el-table-column>
-            <el-table-column prop="object_name" label="对象名称" min-width="140" show-overflow-tooltip>
+            <el-table-column prop="object_name" label="对象名称" :width="oplogColWidth('object_name')" min-width="140" show-overflow-tooltip>
               <template #default="scope">{{ scope.row.object_name || '—' }}</template>
             </el-table-column>
-            <el-table-column prop="object_id" label="对象ID" min-width="140" show-overflow-tooltip>
+            <el-table-column prop="object_id" label="对象ID" :width="oplogColWidth('object_id')" min-width="140" show-overflow-tooltip>
               <template #default="scope">{{ scope.row.object_id || '—' }}</template>
             </el-table-column>
-            <el-table-column label="结果" width="80">
+            <el-table-column column-key="result" label="结果" :width="oplogColWidth('result', 80)">
               <template #default="scope">
                 <el-tag size="small" :type="scope.row.result === 'success' ? 'success' : 'danger'">
                   {{ scope.row.result_label || scope.row.result }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="client_ip" label="IP" width="130" show-overflow-tooltip>
+            <el-table-column prop="client_ip" label="IP" :width="oplogColWidth('client_ip', 130)" show-overflow-tooltip>
               <template #default="scope">{{ scope.row.client_ip || '—' }}</template>
             </el-table-column>
-            <el-table-column label="操作" width="80" fixed="right" align="center">
+            <el-table-column column-key="actions" label="操作" :width="oplogColWidth('actions', 80)" fixed="right" align="center">
               <template #default="scope">
                 <el-button size="small" type="primary" link @click="openDetail(scope.row)">详情</el-button>
               </template>
@@ -137,6 +145,9 @@
 import { onMounted, reactive, ref } from 'vue'
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
+import { useTableColumnWidths } from '../composables/useTableColumnWidths'
+
+const { colWidth: oplogColWidth, onHeaderDragEnd: onOplogColDragEnd } = useTableColumnWidths('oplog-list')
 
 const searchForm = reactive({
   action: '',

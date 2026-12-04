@@ -24,29 +24,37 @@
     <el-card class="list-card" shadow="hover">
       <div class="list-card-stretch">
         <div class="admin-table-scroll">
-          <el-table :data="accountList" class="admin-list-table" border height="100%" table-layout="fixed">
-            <el-table-column prop="id" label="ID" width="64" />
-            <el-table-column prop="username" label="用户名" width="140" show-overflow-tooltip />
-            <el-table-column prop="nickname" label="昵称" min-width="220" show-overflow-tooltip>
+          <el-table
+            :data="accountList"
+            class="admin-list-table"
+            border
+            allow-drag-last-column
+            height="100%"
+            table-layout="fixed"
+            @header-dragend="onAdminColDragEnd"
+          >
+            <el-table-column prop="id" label="ID" :width="adminColWidth('id', 64)" />
+            <el-table-column prop="username" label="用户名" :width="adminColWidth('username', 140)" show-overflow-tooltip />
+            <el-table-column prop="nickname" label="昵称" :width="adminColWidth('nickname')" min-width="220" show-overflow-tooltip>
               <template #default="scope">
                 {{ scope.row.nickname || '—' }}
               </template>
             </el-table-column>
-            <el-table-column prop="role_name" label="角色" width="120" />
-            <el-table-column label="状态" width="88">
+            <el-table-column prop="role_name" label="角色" :width="adminColWidth('role_name', 120)" />
+            <el-table-column column-key="status" label="状态" :width="adminColWidth('status', 88)">
               <template #default="scope">
                 <el-tag size="small" :type="scope.row.status === 1 ? 'success' : 'info'">
                   {{ scope.row.status === 1 ? '启用' : '禁用' }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="last_login_at" label="最后登录" width="170">
+            <el-table-column prop="last_login_at" label="最后登录" :width="adminColWidth('last_login_at', 170)">
               <template #default="scope">
                 {{ scope.row.last_login_at || '—' }}
               </template>
             </el-table-column>
-            <el-table-column prop="created_at" label="创建时间" width="170" />
-            <el-table-column label="操作" width="72" fixed="right" align="center">
+            <el-table-column prop="created_at" label="创建时间" :width="adminColWidth('created_at', 170)" />
+            <el-table-column column-key="actions" label="操作" :width="adminColWidth('actions', 72)" fixed="right" align="center">
               <template #default="scope">
                 <el-button size="small" type="primary" link @click="openEdit(scope.row)">编辑</el-button>
               </template>
@@ -107,6 +115,9 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import { getProfile } from '../auth'
+import { useTableColumnWidths } from '../composables/useTableColumnWidths'
+
+const { colWidth: adminColWidth, onHeaderDragEnd: onAdminColDragEnd } = useTableColumnWidths('admin-list')
 
 const roleOptions = [
   { value: 'super', label: '超级管理员' },

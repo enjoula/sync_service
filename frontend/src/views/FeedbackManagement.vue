@@ -61,54 +61,70 @@
     <el-card class="list-card" shadow="hover">
       <div class="list-card-stretch">
         <div class="feedback-table-scroll">
-          <el-table :data="feedbackList" class="feedback-list-table" border height="100%" v-loading="loading" table-layout="fixed">
-            <el-table-column prop="id" label="ID" width="64" />
-            <el-table-column label="来源" width="108">
+          <el-table
+            :data="feedbackList"
+            class="feedback-list-table"
+            border
+            allow-drag-last-column
+            height="100%"
+            v-loading="loading"
+            table-layout="fixed"
+            @header-dragend="onFeedbackColDragEnd"
+          >
+            <el-table-column prop="id" label="ID" :width="feedbackColWidth('id', 64)" />
+            <el-table-column column-key="source" label="来源" :width="feedbackColWidth('source', 108)">
               <template #default="scope">
                 <el-tag size="small" :type="scope.row.source === 'search' ? 'warning' : 'primary'" effect="plain">
                   {{ scope.row.source_label || scope.row.source }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="状态" width="88">
+            <el-table-column column-key="status" label="状态" :width="feedbackColWidth('status', 88)">
               <template #default="scope">
                 <el-tag size="small" :type="statusTagType(scope.row.status)">
                   {{ scope.row.status_label || scope.row.status }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="问题类型" width="110" show-overflow-tooltip>
+            <el-table-column column-key="problem_type" label="问题类型" :width="feedbackColWidth('problem_type', 110)" show-overflow-tooltip>
               <template #default="scope">
                 {{ scope.row.problem_label || scope.row.problem_type }}
               </template>
             </el-table-column>
-            <el-table-column label="视频/关键词" min-width="150" show-overflow-tooltip>
+            <el-table-column column-key="video_keyword" label="视频/关键词" :width="feedbackColWidth('video_keyword')" min-width="150" show-overflow-tooltip>
               <template #default="scope">
                 {{ scope.row.video_title || scope.row.search_keyword || '—' }}
               </template>
             </el-table-column>
-            <el-table-column label="剧集" width="72" align="center">
+            <el-table-column column-key="episode" label="剧集" :width="feedbackColWidth('episode', 72)" align="center">
               <template #default="scope">
                 {{ scope.row.episode_number != null ? `第${scope.row.episode_number}集` : '—' }}
               </template>
             </el-table-column>
-            <el-table-column label="反馈内容" min-width="150" show-overflow-tooltip>
+            <el-table-column column-key="content" label="反馈内容" :width="feedbackColWidth('content')" min-width="150" show-overflow-tooltip>
               <template #default="scope">
                 {{ scope.row.content || '—' }}
               </template>
             </el-table-column>
-            <el-table-column label="用户" width="200" show-overflow-tooltip>
+            <el-table-column column-key="user" label="用户" :width="feedbackColWidth('user', 200)" show-overflow-tooltip>
               <template #default="scope">
                 {{ userDisplay(scope.row) }}
               </template>
             </el-table-column>
-            <el-table-column prop="created_at" label="反馈/搜索时间" width="170" />
-            <el-table-column label="处理人" min-width="160" show-overflow-tooltip>
+            <el-table-column prop="created_at" label="反馈/搜索时间" :width="feedbackColWidth('created_at', 170)" />
+            <el-table-column column-key="handled_by" label="处理人" :width="feedbackColWidth('handled_by')" min-width="160" show-overflow-tooltip>
               <template #default="scope">
                 {{ scope.row.handled_by_name || '—' }}
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="72" fixed="right" align="center">
+            <el-table-column column-key="notified" label="发送反馈" :width="feedbackColWidth('notified', 96)" align="center">
+              <template #default="scope">
+                <el-tag size="small" :type="scope.row.notified ? 'success' : 'info'" effect="plain">
+                  {{ scope.row.notified ? '已发送' : '未发送' }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column column-key="actions" label="操作" :width="feedbackColWidth('actions', 72)" fixed="right" align="center">
               <template #default="scope">
                 <el-button size="small" type="primary" link @click="openDetail(scope.row)">处理</el-button>
               </template>
@@ -164,6 +180,11 @@
           <el-descriptions-item label="反馈/搜索时间">{{ current.created_at }}</el-descriptions-item>
           <el-descriptions-item label="处理人">{{ current.handled_by_name || '—' }}</el-descriptions-item>
           <el-descriptions-item label="处理时间">{{ current.handled_at || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="发送反馈">
+            <el-tag size="small" :type="current.notified ? 'success' : 'info'" effect="plain">
+              {{ current.notified ? '已发送' : '未发送' }}
+            </el-tag>
+          </el-descriptions-item>
         </el-descriptions>
 
         <el-form v-if="canWrite" class="handle-form" label-width="72px" size="small">
@@ -208,6 +229,9 @@
 import { onMounted, reactive, ref } from 'vue'
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
+import { useTableColumnWidths } from '../composables/useTableColumnWidths'
+
+const { colWidth: feedbackColWidth, onHeaderDragEnd: onFeedbackColDragEnd } = useTableColumnWidths('feedback-list')
 
 const props = defineProps({
   canWrite: {

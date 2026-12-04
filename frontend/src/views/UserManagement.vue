@@ -34,33 +34,34 @@
             border
             allow-drag-last-column
             height="100%"
+            @header-dragend="onUsersColDragEnd"
           >
-            <el-table-column prop="id" label="ID" width="180" fixed show-overflow-tooltip />
-            <el-table-column prop="username" label="用户名" min-width="120" show-overflow-tooltip />
-            <el-table-column prop="nickname" label="昵称" min-width="120" show-overflow-tooltip>
+            <el-table-column prop="id" label="ID" :width="usersColWidth('id', 180)" fixed show-overflow-tooltip />
+            <el-table-column prop="username" label="用户名" :width="usersColWidth('username')" min-width="120" show-overflow-tooltip />
+            <el-table-column prop="nickname" label="昵称" :width="usersColWidth('nickname')" min-width="120" show-overflow-tooltip>
               <template #default="scope">
                 {{ scope.row.nickname || '—' }}
               </template>
             </el-table-column>
-            <el-table-column prop="email" label="邮箱" min-width="180" show-overflow-tooltip>
+            <el-table-column prop="email" label="邮箱" :width="usersColWidth('email')" min-width="180" show-overflow-tooltip>
               <template #default="scope">
                 {{ scope.row.email || '—' }}
               </template>
             </el-table-column>
-            <el-table-column prop="monthly_watch_count" label="月度观看" width="90" />
-            <el-table-column prop="watch_count" label="观看总量" width="90" />
-            <el-table-column prop="last_watch_at" label="最后观看" width="165">
+            <el-table-column prop="monthly_watch_count" label="月度观看" :width="usersColWidth('monthly_watch_count', 90)" />
+            <el-table-column prop="watch_count" label="观看总量" :width="usersColWidth('watch_count', 90)" />
+            <el-table-column prop="last_watch_at" label="最后观看" :width="usersColWidth('last_watch_at', 165)">
               <template #default="scope">
                 {{ scope.row.last_watch_at || '—' }}
               </template>
             </el-table-column>
-            <el-table-column prop="last_open_at" label="最近打开" width="165">
+            <el-table-column prop="last_open_at" label="最近打开" :width="usersColWidth('last_open_at', 165)">
               <template #default="scope">
                 {{ scope.row.last_open_at || '—' }}
               </template>
             </el-table-column>
-            <el-table-column prop="created_at" label="创建时间" width="165" />
-            <el-table-column prop="updated_at" label="更新时间" width="165" />
+            <el-table-column prop="created_at" label="创建时间" :width="usersColWidth('created_at', 165)" />
+            <el-table-column prop="updated_at" label="更新时间" :width="usersColWidth('updated_at', 165)" />
           </el-table>
 
           <el-table
@@ -70,28 +71,29 @@
             border
             allow-drag-last-column
             height="100%"
+            @header-dragend="onWatchesColDragEnd"
           >
-            <el-table-column prop="user_id" label="用户ID" width="180" fixed show-overflow-tooltip />
-            <el-table-column prop="username" label="用户名" min-width="120" show-overflow-tooltip>
+            <el-table-column prop="user_id" label="用户ID" :width="watchesColWidth('user_id', 180)" fixed show-overflow-tooltip />
+            <el-table-column prop="username" label="用户名" :width="watchesColWidth('username')" min-width="120" show-overflow-tooltip>
               <template #default="scope">{{ scope.row.username || '—' }}</template>
             </el-table-column>
-            <el-table-column prop="nickname" label="昵称" min-width="120" show-overflow-tooltip>
+            <el-table-column prop="nickname" label="昵称" :width="watchesColWidth('nickname')" min-width="120" show-overflow-tooltip>
               <template #default="scope">{{ scope.row.nickname || '—' }}</template>
             </el-table-column>
-            <el-table-column prop="video_title" label="视频" min-width="180" show-overflow-tooltip>
+            <el-table-column prop="video_title" label="视频" :width="watchesColWidth('video_title')" min-width="180" show-overflow-tooltip>
               <template #default="scope">{{ scope.row.video_title || '—' }}</template>
             </el-table-column>
-            <el-table-column label="剧集" min-width="160" show-overflow-tooltip>
+            <el-table-column column-key="episode" label="剧集" :width="watchesColWidth('episode')" min-width="160" show-overflow-tooltip>
               <template #default="scope">{{ episodeText(scope.row) }}</template>
             </el-table-column>
-            <el-table-column prop="play_count" label="观看次数" width="90" />
-            <el-table-column label="进度" width="90">
+            <el-table-column prop="play_count" label="观看次数" :width="watchesColWidth('play_count', 90)" />
+            <el-table-column column-key="progress" label="进度" :width="watchesColWidth('progress', 90)">
               <template #default="scope">{{ formatProgress(scope.row.last_position_ms) }}</template>
             </el-table-column>
-            <el-table-column prop="last_played_at" label="最后观看" width="165">
+            <el-table-column prop="last_played_at" label="最后观看" :width="watchesColWidth('last_played_at', 165)">
               <template #default="scope">{{ scope.row.last_played_at || '—' }}</template>
             </el-table-column>
-            <el-table-column prop="created_at" label="首次观看" width="165">
+            <el-table-column prop="created_at" label="首次观看" :width="watchesColWidth('created_at', 165)">
               <template #default="scope">{{ scope.row.created_at || '—' }}</template>
             </el-table-column>
           </el-table>
@@ -103,31 +105,32 @@
             border
             allow-drag-last-column
             height="100%"
+            @header-dragend="onLoginsColDragEnd"
           >
-            <el-table-column prop="user_id" label="用户ID" width="180" fixed show-overflow-tooltip />
-            <el-table-column prop="username" label="用户名" min-width="120" show-overflow-tooltip>
+            <el-table-column prop="user_id" label="用户ID" :width="loginsColWidth('user_id', 180)" fixed show-overflow-tooltip />
+            <el-table-column prop="username" label="用户名" :width="loginsColWidth('username')" min-width="120" show-overflow-tooltip>
               <template #default="scope">{{ scope.row.username || '—' }}</template>
             </el-table-column>
-            <el-table-column prop="nickname" label="昵称" min-width="120" show-overflow-tooltip>
+            <el-table-column prop="nickname" label="昵称" :width="loginsColWidth('nickname')" min-width="120" show-overflow-tooltip>
               <template #default="scope">{{ scope.row.nickname || '—' }}</template>
             </el-table-column>
-            <el-table-column prop="device" label="设备" min-width="140" show-overflow-tooltip>
+            <el-table-column prop="device" label="设备" :width="loginsColWidth('device')" min-width="140" show-overflow-tooltip>
               <template #default="scope">{{ scope.row.device || '—' }}</template>
             </el-table-column>
-            <el-table-column prop="ip_address" label="IP" min-width="140" show-overflow-tooltip>
+            <el-table-column prop="ip_address" label="IP" :width="loginsColWidth('ip_address')" min-width="140" show-overflow-tooltip>
               <template #default="scope">{{ scope.row.ip_address || '—' }}</template>
             </el-table-column>
-            <el-table-column label="状态" width="90">
+            <el-table-column column-key="status" label="状态" :width="loginsColWidth('status', 90)">
               <template #default="scope">
                 <el-tag size="small" :type="loginStatusType(scope.row.status)">
                   {{ loginStatusText(scope.row.status) }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="expires_at" label="过期时间" width="165">
+            <el-table-column prop="expires_at" label="过期时间" :width="loginsColWidth('expires_at', 165)">
               <template #default="scope">{{ scope.row.expires_at || '—' }}</template>
             </el-table-column>
-            <el-table-column prop="created_at" label="登录时间" width="165">
+            <el-table-column prop="created_at" label="登录时间" :width="loginsColWidth('created_at', 165)">
               <template #default="scope">{{ scope.row.created_at || '—' }}</template>
             </el-table-column>
           </el-table>
@@ -152,6 +155,11 @@
 <script setup>
 import { computed, reactive, ref, onMounted } from 'vue'
 import axios from 'axios'
+import { useTableColumnWidths } from '../composables/useTableColumnWidths'
+
+const { colWidth: usersColWidth, onHeaderDragEnd: onUsersColDragEnd } = useTableColumnWidths('user-list')
+const { colWidth: watchesColWidth, onHeaderDragEnd: onWatchesColDragEnd } = useTableColumnWidths('user-watch-list')
+const { colWidth: loginsColWidth, onHeaderDragEnd: onLoginsColDragEnd } = useTableColumnWidths('user-login-list')
 
 const activeTab = ref('users')
 const keywords = reactive({

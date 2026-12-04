@@ -26,15 +26,17 @@ const feedbackRemarkMaxRunes = 1000
 type FeedbackHandler struct {
 	feedbackRepo    repository.FeedbackRepository
 	adminRepo       repository.AdminRepository
+	userMessageRepo repository.UserMessageRepository
 	userMessageSvc  service.UserMessageService
 }
 
 // NewFeedbackHandler 创建反馈管理处理器
 func NewFeedbackHandler() *FeedbackHandler {
 	return &FeedbackHandler{
-		feedbackRepo:   repository.NewFeedbackRepository(),
-		adminRepo:      repository.NewAdminRepository(),
-		userMessageSvc: service.NewUserMessageService(),
+		feedbackRepo:    repository.NewFeedbackRepository(),
+		adminRepo:       repository.NewAdminRepository(),
+		userMessageRepo: repository.NewUserMessageRepository(),
+		userMessageSvc:  service.NewUserMessageService(),
 	}
 }
 
@@ -80,6 +82,7 @@ type FeedbackResponse struct {
 	HandledBy      *int64  `json:"handled_by,omitempty"`
 	HandledByName  string  `json:"handled_by_name,omitempty"`
 	HandledAt      string  `json:"handled_at,omitempty"`
+	Notified       bool    `json:"notified"` // 是否已向用户发送处理站内信
 	ClientDevice   string  `json:"client_device,omitempty"`
 	ClientIP       string  `json:"client_ip,omitempty"`
 	CreatedAt      string  `json:"created_at"`
@@ -165,10 +168,11 @@ func (h *FeedbackHandler) List(c *gin.Context) {
 
 	userNames := h.loadUserNames(collectFeedbackUserIDs(list))
 	adminNames := h.loadAdminNames(collectHandledByIDs(list))
+	notifiedMap := h.loadNotifiedMap(collectFeedbackIDs(list))
 
 	items := make([]FeedbackResponse, 0, len(list))
 	for i := range list {
-		items = append(items, toFeedbackResponse(&list[i], userNames, adminNames))
+		items = append(items, toFeedbackResponse(&list[i], userNames, adminNames, notifiedMap))
 	}
 
 	response.Success(c, gin.H{
@@ -199,7 +203,8 @@ func (h *FeedbackHandler) Get(c *gin.Context) {
 
 	userNames := h.loadUserNames([]int64{feedback.UserID})
 	adminNames := h.loadAdminNames(collectHandledByIDs([]model.VideoFeedback{*feedback}))
-	response.Success(c, toFeedbackResponse(feedback, userNames, adminNames))
+	notifiedMap := h.loadNotifiedMap([]int64{feedback.ID})
+	response.Success(c, toFeedbackResponse(feedback, userNames, adminNames, notifiedMap))
 }
 
 // Update 更新反馈处理状态与备注
@@ -315,7 +320,11 @@ func (h *FeedbackHandler) Update(c *gin.Context) {
 
 	userNames := h.loadUserNames([]int64{feedback.UserID})
 	adminNames := h.loadAdminNames(collectHandledByIDs([]model.VideoFeedback{*feedback}))
-	resp := toFeedbackResponse(feedback, userNames, adminNames)
+	notifiedMap := h.loadNotifiedMap([]int64{feedback.ID})
+	if notified {
+		notifiedMap[feedback.ID] = true
+	}
+	resp := toFeedbackResponse(feedback, userNames, adminNames, notifiedMap)
 	response.Success(c, gin.H{
 		"feedback": resp,
 		"notified": notified,
@@ -346,6 +355,29 @@ func (h *FeedbackHandler) Update(c *gin.Context) {
 		"created_at":      resp.CreatedAt,
 		"updated_at":      resp.UpdatedAt,
 	})
+}
+
+func collectFeedbackIDs(list []model.VideoFeedback) []int64 {
+	ids := make([]int64, 0, len(list))
+	for _, item := range list {
+		if item.ID > 0 {
+			ids = append(ids, item.ID)
+		}
+	}
+	return ids
+}
+
+func (h *FeedbackHandler) loadNotifiedMap(ids []int64) map[int64]bool {
+	out := make(map[int64]bool, len(ids))
+	if len(ids) == 0 || h.userMessageRepo == nil {
+		return out
+	}
+	found, err := h.userMessageRepo.ExistsByFeedbackIDs(ids)
+	if err != nil {
+		zap.L().Warn("查询反馈站内信发送状态失败", zap.Error(err))
+		return out
+	}
+	return found
 }
 
 func collectFeedbackUserIDs(list []model.VideoFeedback) []int64 {
@@ -417,7 +449,12 @@ func (h *FeedbackHandler) loadAdminNames(ids []int64) map[int64]string {
 	return out
 }
 
-func toFeedbackResponse(feedback *model.VideoFeedback, userNames map[int64][2]string, adminNames map[int64]string) FeedbackResponse {
+func toFeedbackResponse(
+	feedback *model.VideoFeedback,
+	userNames map[int64][2]string,
+	adminNames map[int64]string,
+	notifiedMap map[int64]bool,
+) FeedbackResponse {
 	resp := FeedbackResponse{
 		ID:            feedback.ID,
 		UserID:        strconv.FormatInt(feedback.UserID, 10),
@@ -435,6 +472,7 @@ func toFeedbackResponse(feedback *model.VideoFeedback, userNames map[int64][2]st
 		StatusLabel:   model.ValidFeedbackStatuses[feedback.Status],
 		AdminRemark:   feedback.AdminRemark,
 		HandledBy:     feedback.HandledBy,
+		Notified:      notifiedMap[feedback.ID],
 		ClientDevice:  feedback.ClientDevice,
 		ClientIP:      feedback.ClientIP,
 		CreatedAt:     feedback.CreatedAt.Format("2006-01-02 15:04:05"),

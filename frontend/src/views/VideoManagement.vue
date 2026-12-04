@@ -90,18 +90,20 @@
             class="video-list-table"
             border
             :fit="false"
+            allow-drag-last-column
             height="100%"
             style="width: 100%"
             @row-click="handleVideoClick"
+            @header-dragend="onVideoColDragEnd"
           >
-        <el-table-column prop="id" label="ID" width="168" fixed show-overflow-tooltip />
-        <el-table-column prop="source_id" label="来源ID" width="78" show-overflow-tooltip>
+        <el-table-column prop="id" label="ID" :width="videoColWidth('id', 168)" fixed show-overflow-tooltip />
+        <el-table-column prop="source_id" label="来源ID" :width="videoColWidth('source_id', 78)" show-overflow-tooltip>
           <template #default="scope">
             {{ scope.row.source_id != null ? scope.row.source_id : '—' }}
           </template>
         </el-table-column>
-        <el-table-column prop="source" label="来源" width="64" show-overflow-tooltip />
-        <el-table-column label="封面" width="48" align="center">
+        <el-table-column prop="source" label="来源" :width="videoColWidth('source', 64)" show-overflow-tooltip />
+        <el-table-column column-key="cover" label="封面" :width="videoColWidth('cover', 48)" align="center">
           <template #default="scope">
             <div
               v-if="coverSrc(scope.row.cover_url)"
@@ -119,59 +121,59 @@
             <span v-else>—</span>
           </template>
         </el-table-column>
-        <el-table-column prop="title" label="标题" width="150" show-overflow-tooltip />
-        <el-table-column prop="type" label="类型" width="72">
+        <el-table-column prop="title" label="标题" :width="videoColWidth('title', 150)" show-overflow-tooltip />
+        <el-table-column prop="type" label="类型" :width="videoColWidth('type', 72)">
           <template #default="scope">
             <el-tag size="small" :type="getTypeTagType(scope.row.type)">
               {{ getTypeText(scope.row.type) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="description" label="简介" width="320" show-overflow-tooltip />
-        <el-table-column prop="release_date" label="上映日期" width="100">
+        <el-table-column prop="description" label="简介" :width="videoColWidth('description', 320)" show-overflow-tooltip />
+        <el-table-column prop="release_date" label="上映日期" :width="videoColWidth('release_date', 100)">
           <template #default="scope">
             {{ scope.row.release_date || '—' }}
           </template>
         </el-table-column>
-        <el-table-column prop="score" label="评分" width="48" align="center">
+        <el-table-column prop="score" label="评分" :width="videoColWidth('score', 48)" align="center">
           <template #default="scope">
             {{ scope.row.score != null ? scope.row.score : '—' }}
           </template>
         </el-table-column>
-        <el-table-column label="国家/地区" width="88" show-overflow-tooltip>
+        <el-table-column column-key="country" label="国家/地区" :width="videoColWidth('country', 88)" show-overflow-tooltip>
           <template #default="scope">
             {{ formatJsonDisplay(scope.row.country_json) }}
           </template>
         </el-table-column>
-        <el-table-column label="标签" width="160" show-overflow-tooltip>
+        <el-table-column column-key="tags" label="标签" :width="videoColWidth('tags', 160)" show-overflow-tooltip>
           <template #default="scope">
             {{ formatJsonDisplay(scope.row.tags_json) }}
           </template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" width="72">
+        <el-table-column prop="status" label="状态" :width="videoColWidth('status', 72)">
           <template #default="scope">
             <el-tag size="small" :type="statusTagType(scope.row.status)">
               {{ statusText(scope.row.status) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="episode_count" label="剧集数" width="56" align="center" />
-        <el-table-column prop="is_completed" label="是否完结" width="80">
+        <el-table-column prop="episode_count" label="剧集数" :width="videoColWidth('episode_count', 56)" align="center" />
+        <el-table-column prop="is_completed" label="是否完结" :width="videoColWidth('is_completed', 80)">
           <template #default="scope">
             <el-tag size="small" :type="scope.row.is_completed ? 'success' : 'warning'">
               {{ scope.row.is_completed ? '已完结' : '未完结' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="is_update" label="是否有更新" width="88">
+        <el-table-column prop="is_update" label="是否有更新" :width="videoColWidth('is_update', 88)">
           <template #default="scope">
             <el-tag size="small" :type="scope.row.is_update ? 'danger' : 'info'">
               {{ scope.row.is_update ? '有更新' : '无更新' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="created_at" label="创建时间" width="160" />
-        <el-table-column label="操作" width="90" fixed="right" align="center">
+        <el-table-column prop="created_at" label="创建时间" :width="videoColWidth('created_at', 160)" />
+        <el-table-column column-key="actions" label="操作" :width="videoColWidth('actions', 90)" fixed="right" align="center">
           <template #default="scope">
             <div class="table-ops-cell">
               <el-button v-if="canWrite" size="small" type="primary" link @click.stop="openVideoForm(scope.row)">
@@ -210,14 +212,20 @@
       <div v-if="selectedVideo">
         <h3>{{ selectedVideo.title }} - 剧集列表</h3>
         <el-button v-if="canWrite" type="primary" style="margin-bottom: 20px" @click="openEpisodeForm()">添加剧集</el-button>
-        <el-table :data="episodeList" style="width: 100%">
-          <el-table-column prop="id" label="ID" width="80" />
-          <el-table-column prop="episode_number" label="集数" width="80" />
-          <el-table-column prop="name" label="名称" min-width="160" show-overflow-tooltip />
-          <el-table-column prop="channel" label="渠道" min-width="120" show-overflow-tooltip />
-          <el-table-column prop="play_urls" label="播放地址" min-width="280" show-overflow-tooltip />
-          <el-table-column prop="duration_seconds" label="时长(秒)" width="100" />
-          <el-table-column v-if="canWrite" label="操作" width="150" fixed="right">
+        <el-table
+          :data="episodeList"
+          border
+          allow-drag-last-column
+          style="width: 100%"
+          @header-dragend="onEpisodeColDragEnd"
+        >
+          <el-table-column prop="id" label="ID" :width="episodeColWidth('id', 80)" />
+          <el-table-column prop="episode_number" label="集数" :width="episodeColWidth('episode_number', 80)" />
+          <el-table-column prop="name" label="名称" :width="episodeColWidth('name')" min-width="160" show-overflow-tooltip />
+          <el-table-column prop="channel" label="渠道" :width="episodeColWidth('channel')" min-width="120" show-overflow-tooltip />
+          <el-table-column prop="play_urls" label="播放地址" :width="episodeColWidth('play_urls')" min-width="280" show-overflow-tooltip />
+          <el-table-column prop="duration_seconds" label="时长(秒)" :width="episodeColWidth('duration_seconds', 100)" />
+          <el-table-column v-if="canWrite" column-key="actions" label="操作" :width="episodeColWidth('actions', 150)" fixed="right">
             <template #default="scope">
               <el-button size="small" type="primary" @click="openEpisodeForm(scope.row)">
                 编辑
@@ -578,6 +586,10 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
+import { useTableColumnWidths } from '../composables/useTableColumnWidths'
+
+const { colWidth: videoColWidth, onHeaderDragEnd: onVideoColDragEnd } = useTableColumnWidths('video-list')
+const { colWidth: episodeColWidth, onHeaderDragEnd: onEpisodeColDragEnd } = useTableColumnWidths('episode-list')
 
 defineProps({
   canWrite: {
