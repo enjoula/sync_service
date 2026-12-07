@@ -420,7 +420,7 @@ func (s *DoubanSyncService) fetchAndUpdateTVDetails() error {
 
 // fetchAndUpdateAnimeDetails 获取并更新动漫详情
 func (s *DoubanSyncService) fetchAndUpdateAnimeDetails() error {
-	// 查找需要补充详情的动漫（type=anime且release_date和country_json都为空，每次处理100条）
+	// 查找需要补充详情的动漫（type=anime且release_date为空或country_json为空，每次处理100条）
 	// 注意：第一步调用3时已经保存为type=anime，所以这里从anime查找
 	videos, err := s.videoRepo.FindNeedDetailVideosByType("anime", 100)
 	if err != nil {
@@ -451,7 +451,7 @@ func (s *DoubanSyncService) fetchAndUpdateAnimeDetails() error {
 
 // fetchAndUpdateShowDetails 获取并更新综艺详情
 func (s *DoubanSyncService) fetchAndUpdateShowDetails() error {
-	// 查找需要补充详情的综艺（type=tvshow且release_date和country_json都为空，每次处理100条）
+	// 查找需要补充详情的综艺（type=tvshow且release_date为空或country_json为空，每次处理100条）
 	// 注意：第一步调用5时已经保存为type=tvshow，所以这里从tvshow查找
 	videos, err := s.videoRepo.FindNeedDetailVideosByType("tvshow", 100)
 	if err != nil {
@@ -482,7 +482,7 @@ func (s *DoubanSyncService) fetchAndUpdateShowDetails() error {
 
 // fetchAndUpdateDocDetails 获取并更新纪录片详情
 func (s *DoubanSyncService) fetchAndUpdateDocDetails() error {
-	// 查找需要补充详情的纪录片（type=doc且release_date和country_json都为空，每次处理100条）
+	// 查找需要补充详情的纪录片（type=doc且release_date为空或country_json为空，每次处理100条）
 	// 注意：第一步调用4时已经保存为type=doc，所以这里从doc查找
 	videos, err := s.videoRepo.FindNeedDetailVideosByType("doc", 100)
 	if err != nil {
@@ -593,27 +593,26 @@ func (s *DoubanSyncService) fetchAndUpdateSingleMovieDetail(video *model.Video) 
 		zap.Int("html_length", len(html)),
 	)
 
-	// 转换为JSON数组并截断到512字节以内
-	// 如果提取失败，设置空数组，避免字段被清空
-	if directorJSON, err := stringToJSONArray(directorStr); err == nil {
-		video.DirectorJSON = truncateJSONArray(directorJSON)
-	} else {
-		video.DirectorJSON = []byte("[]")
+	// 转换为JSON数组并截断到512字节以内；提取为空时保留库内原值，避免补抓时被清空
+	if directorStr != "" {
+		if directorJSON, err := stringToJSONArray(directorStr); err == nil {
+			video.DirectorJSON = truncateJSONArray(directorJSON)
+		}
 	}
-	if actorsJSON, err := stringToJSONArray(actorsStr); err == nil {
-		video.ActorsJSON = truncateJSONArray(actorsJSON)
-	} else {
-		video.ActorsJSON = []byte("[]")
+	if actorsStr != "" {
+		if actorsJSON, err := stringToJSONArray(actorsStr); err == nil {
+			video.ActorsJSON = truncateJSONArray(actorsJSON)
+		}
 	}
-	if tagsJSON, err := stringToJSONArray(tagsStr); err == nil {
-		video.TagsJSON = truncateJSONArray(tagsJSON)
-	} else {
-		video.TagsJSON = []byte("[]")
+	if tagsStr != "" {
+		if tagsJSON, err := stringToJSONArray(tagsStr); err == nil {
+			video.TagsJSON = truncateJSONArray(tagsJSON)
+		}
 	}
-	if countryJSON, err := stringToCountryJSONArray(countryStr); err == nil {
-		video.CountryJSON = truncateJSONArray(countryJSON)
-	} else {
-		video.CountryJSON = []byte("[]")
+	if countryStr != "" {
+		if countryJSON, err := stringToCountryJSONArray(countryStr); err == nil {
+			video.CountryJSON = truncateJSONArray(countryJSON)
+		}
 	}
 
 	// 提取评分
@@ -621,9 +620,10 @@ func (s *DoubanSyncService) fetchAndUpdateSingleMovieDetail(video *model.Video) 
 		video.Score = score
 	}
 
-	// 提取上映日期（完整日期）
-	dateStr := extractField(html, `<span class="pl">上映日期:</span>`, `<br`)
-	video.ReleaseDate = parseDateString(dateStr)
+	// 提取上映/首播日期（完整日期）；解析失败时保留库内原值
+	if releaseDate := extractReleaseDate(html); releaseDate != nil {
+		video.ReleaseDate = releaseDate
+	}
 
 	// 提取片长（只保留数字）
 	runtimeStr := extractField(html, `<span class="pl">片长:</span>`, `<br`)
@@ -633,10 +633,14 @@ func (s *DoubanSyncService) fetchAndUpdateSingleMovieDetail(video *model.Video) 
 	}
 
 	// 提取IMDb ID
-	video.IMDbID = extractIMDbID(html)
+	if imdbID := extractIMDbID(html); imdbID != "" {
+		video.IMDbID = imdbID
+	}
 
 	// 提取简介
-	video.Description = extractDescription(html)
+	if description := extractDescription(html); description != "" {
+		video.Description = description
+	}
 
 	// 添加更多调试日志
 	// zap.L().Debug("提取到的其他字段",
@@ -734,27 +738,26 @@ func (s *DoubanSyncService) fetchAndUpdateSingleTVDetail(video *model.Video) err
 	tagsStr := extractGenres(html)
 	countryStr := extractField(html, `<span class="pl">制片国家/地区:</span>`, `<br`)
 
-	// 转换为JSON数组并截断到512字节以内
-	// 如果提取失败，设置空数组，避免字段被清空
-	if directorJSON, err := stringToJSONArray(directorStr); err == nil {
-		video.DirectorJSON = truncateJSONArray(directorJSON)
-	} else {
-		video.DirectorJSON = []byte("[]")
+	// 转换为JSON数组并截断到512字节以内；提取为空时保留库内原值，避免补抓时被清空
+	if directorStr != "" {
+		if directorJSON, err := stringToJSONArray(directorStr); err == nil {
+			video.DirectorJSON = truncateJSONArray(directorJSON)
+		}
 	}
-	if actorsJSON, err := stringToJSONArray(actorsStr); err == nil {
-		video.ActorsJSON = truncateJSONArray(actorsJSON)
-	} else {
-		video.ActorsJSON = []byte("[]")
+	if actorsStr != "" {
+		if actorsJSON, err := stringToJSONArray(actorsStr); err == nil {
+			video.ActorsJSON = truncateJSONArray(actorsJSON)
+		}
 	}
-	if tagsJSON, err := stringToJSONArray(tagsStr); err == nil {
-		video.TagsJSON = truncateJSONArray(tagsJSON)
-	} else {
-		video.TagsJSON = []byte("[]")
+	if tagsStr != "" {
+		if tagsJSON, err := stringToJSONArray(tagsStr); err == nil {
+			video.TagsJSON = truncateJSONArray(tagsJSON)
+		}
 	}
-	if countryJSON, err := stringToCountryJSONArray(countryStr); err == nil {
-		video.CountryJSON = truncateJSONArray(countryJSON)
-	} else {
-		video.CountryJSON = []byte("[]")
+	if countryStr != "" {
+		if countryJSON, err := stringToCountryJSONArray(countryStr); err == nil {
+			video.CountryJSON = truncateJSONArray(countryJSON)
+		}
 	}
 
 	// 提取评分
@@ -762,9 +765,10 @@ func (s *DoubanSyncService) fetchAndUpdateSingleTVDetail(video *model.Video) err
 		video.Score = score
 	}
 
-	// 提取首播日期（完整日期）
-	dateStr := extractField(html, `<span class="pl">首播:</span>`, `<br`)
-	video.ReleaseDate = parseDateString(dateStr)
+	// 提取上映/首播日期（完整日期）；解析失败时保留库内原值
+	if releaseDate := extractReleaseDate(html); releaseDate != nil {
+		video.ReleaseDate = releaseDate
+	}
 
 	// 提取集数（只保留数字）
 	episodeStr := extractField(html, `<span class="pl">集数:</span>`, `<br`)
@@ -773,10 +777,14 @@ func (s *DoubanSyncService) fetchAndUpdateSingleTVDetail(video *model.Video) err
 	}
 
 	// 提取IMDb ID
-	video.IMDbID = extractIMDbID(html)
+	if imdbID := extractIMDbID(html); imdbID != "" {
+		video.IMDbID = imdbID
+	}
 
 	// 提取简介
-	video.Description = extractDescription(html)
+	if description := extractDescription(html); description != "" {
+		video.Description = description
+	}
 
 	// 更新时间（不修改CreatedAt，保持原始创建时间）
 	video.UpdatedAt = time.Now()
@@ -846,15 +854,21 @@ func (s *DoubanSyncService) fetchAndUpdateSingleShowDetail(video *model.Video) e
 	tagsStr := extractGenres(html)
 	countryStr := extractField(html, `<span class="pl">制片国家/地区:</span>`, `<br`)
 
-	// 转换为JSON数组并截断到512字节以内
-	if actorsJSON, err := stringToJSONArray(actorsStr); err == nil {
-		video.ActorsJSON = truncateJSONArray(actorsJSON)
+	// 转换为JSON数组并截断到512字节以内；提取为空时保留库内原值，避免补抓时被清空
+	if actorsStr != "" {
+		if actorsJSON, err := stringToJSONArray(actorsStr); err == nil {
+			video.ActorsJSON = truncateJSONArray(actorsJSON)
+		}
 	}
-	if tagsJSON, err := stringToJSONArray(tagsStr); err == nil {
-		video.TagsJSON = truncateJSONArray(tagsJSON)
+	if tagsStr != "" {
+		if tagsJSON, err := stringToJSONArray(tagsStr); err == nil {
+			video.TagsJSON = truncateJSONArray(tagsJSON)
+		}
 	}
-	if countryJSON, err := stringToCountryJSONArray(countryStr); err == nil {
-		video.CountryJSON = truncateJSONArray(countryJSON)
+	if countryStr != "" {
+		if countryJSON, err := stringToCountryJSONArray(countryStr); err == nil {
+			video.CountryJSON = truncateJSONArray(countryJSON)
+		}
 	}
 
 	// 提取评分
@@ -862,9 +876,10 @@ func (s *DoubanSyncService) fetchAndUpdateSingleShowDetail(video *model.Video) e
 		video.Score = score
 	}
 
-	// 提取首播日期（完整日期）
-	dateStr := extractField(html, `<span class="pl">首播:</span>`, `<br`)
-	video.ReleaseDate = parseDateString(dateStr)
+	// 提取上映/首播日期（完整日期）；解析失败时保留库内原值
+	if releaseDate := extractReleaseDate(html); releaseDate != nil {
+		video.ReleaseDate = releaseDate
+	}
 
 	// 提取集数（只保留数字）
 	episodeStr := extractField(html, `<span class="pl">集数:</span>`, `<br`)
@@ -873,7 +888,9 @@ func (s *DoubanSyncService) fetchAndUpdateSingleShowDetail(video *model.Video) e
 	}
 
 	// 提取简介
-	video.Description = extractDescription(html)
+	if description := extractDescription(html); description != "" {
+		video.Description = description
+	}
 
 	// 更新时间（不修改CreatedAt，保持原始创建时间）
 	video.UpdatedAt = time.Now()
@@ -942,12 +959,16 @@ func (s *DoubanSyncService) fetchAndUpdateSingleDocDetail(video *model.Video) er
 	tagsStr := extractGenres(html)
 	countryStr := extractField(html, `<span class="pl">制片国家/地区:</span>`, `<br`)
 
-	// 转换为JSON数组并截断到512字节以内
-	if tagsJSON, err := stringToJSONArray(tagsStr); err == nil {
-		video.TagsJSON = truncateJSONArray(tagsJSON)
+	// 转换为JSON数组并截断到512字节以内；提取为空时保留库内原值，避免补抓时被清空
+	if tagsStr != "" {
+		if tagsJSON, err := stringToJSONArray(tagsStr); err == nil {
+			video.TagsJSON = truncateJSONArray(tagsJSON)
+		}
 	}
-	if countryJSON, err := stringToCountryJSONArray(countryStr); err == nil {
-		video.CountryJSON = truncateJSONArray(countryJSON)
+	if countryStr != "" {
+		if countryJSON, err := stringToCountryJSONArray(countryStr); err == nil {
+			video.CountryJSON = truncateJSONArray(countryJSON)
+		}
 	}
 
 	// 提取评分
@@ -955,9 +976,10 @@ func (s *DoubanSyncService) fetchAndUpdateSingleDocDetail(video *model.Video) er
 		video.Score = score
 	}
 
-	// 提取首播日期（完整日期）
-	dateStr := extractField(html, `<span class="pl">首播:</span>`, `<br`)
-	video.ReleaseDate = parseDateString(dateStr)
+	// 提取上映/首播日期（完整日期）；解析失败时保留库内原值
+	if releaseDate := extractReleaseDate(html); releaseDate != nil {
+		video.ReleaseDate = releaseDate
+	}
 
 	// 提取集数（只保留数字）
 	episodeStr := extractField(html, `<span class="pl">集数:</span>`, `<br`)
@@ -966,7 +988,9 @@ func (s *DoubanSyncService) fetchAndUpdateSingleDocDetail(video *model.Video) er
 	}
 
 	// 提取简介
-	video.Description = extractDescription(html)
+	if description := extractDescription(html); description != "" {
+		video.Description = description
+	}
 
 	// 更新时间（不修改CreatedAt，保持原始创建时间）
 	video.UpdatedAt = time.Now()
@@ -1006,8 +1030,8 @@ func extractField(html, startTag, endTag string) string {
 
 // extractFieldWithAttrs 从HTML中提取包含attrs的字段值
 func extractFieldWithAttrs(html, label string) string {
-	// 查找标签，例如：<span class='pl'>导演</span>: <span class='attrs'>...</span>
-	pattern := fmt.Sprintf(`<span class='pl'>%s</span>:\s*<span class='attrs'>(.*?)</span>`, regexp.QuoteMeta(label))
+	// 兼容单双引号：<span class="pl">导演</span>: <span class="attrs">...</span>
+	pattern := fmt.Sprintf(`<span class=['"]pl['"]>%s</span>:\s*<span class=['"]attrs['"]>(.*?)</span>`, regexp.QuoteMeta(label))
 	re := regexp.MustCompile(pattern)
 	matches := re.FindStringSubmatch(html)
 	if len(matches) > 1 {
@@ -1021,6 +1045,36 @@ func extractFieldWithAttrs(html, label string) string {
 		return content
 	}
 	return ""
+}
+
+// extractReleaseDate 从豆瓣详情页提取上映/首播日期
+// 优先取 v:initialReleaseDate 的 content，再回退「上映日期」「首播」
+func extractReleaseDate(html string) *time.Time {
+	re := regexp.MustCompile(`property="v:initialReleaseDate"[^>]*content="([^"]+)"|content="([^"]+)"[^>]*property="v:initialReleaseDate"`)
+	if matches := re.FindStringSubmatch(html); len(matches) > 0 {
+		for _, m := range matches[1:] {
+			if m == "" {
+				continue
+			}
+			if t := parseDateString(m); t != nil {
+				return t
+			}
+		}
+	}
+
+	if dateStr := extractField(html, `<span class="pl">上映日期:</span>`, `<br`); dateStr != "" {
+		if t := parseDateString(dateStr); t != nil {
+			return t
+		}
+	}
+
+	if dateStr := extractField(html, `<span class="pl">首播:</span>`, `<br`); dateStr != "" {
+		if t := parseDateString(dateStr); t != nil {
+			return t
+		}
+	}
+
+	return nil
 }
 
 // extractGenres 提取类型标签
@@ -1254,9 +1308,74 @@ func truncateJSONArray(jsonData []byte) []byte {
 	return []byte("[]")
 }
 
+// searchAPIBaseURL 返回搜索服务地址
+func searchAPIBaseURL() string {
+	baseURL := strings.TrimSpace(config.Cfg.GetString("search_api.base_url"))
+	if baseURL == "" {
+		baseURL = "http://124.222.196.128:3000"
+	}
+	return strings.TrimRight(baseURL, "/")
+}
+
+// isSearchAPIAvailable 探测搜索服务是否可用；连不上视为未启动，最多重试 3 次。
+func isSearchAPIAvailable() bool {
+	baseURL := searchAPIBaseURL()
+	client := &http.Client{
+		Timeout: 3 * time.Second,
+		Transport: &http.Transport{
+			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+		},
+	}
+	const maxAttempts = 3
+	var lastErr error
+	for attempt := 1; attempt <= maxAttempts; attempt++ {
+		req, err := http.NewRequest(http.MethodGet, baseURL+"/api/search?q=__health__", nil)
+		if err != nil {
+			lastErr = err
+			zap.L().Warn("搜索服务探测创建请求失败",
+				zap.Int("attempt", attempt),
+				zap.Int("max_attempts", maxAttempts),
+				zap.Error(err))
+		} else {
+			req.Header.Set("accept", "application/json, text/plain, */*")
+			resp, err := client.Do(req)
+			if err == nil {
+				_, _ = io.Copy(io.Discard, resp.Body)
+				resp.Body.Close()
+				// 能拿到任意 HTTP 响应即认为服务已启动
+				if attempt > 1 {
+					zap.L().Info("搜索服务探测成功",
+						zap.Int("attempt", attempt),
+						zap.Int("max_attempts", maxAttempts))
+				}
+				return true
+			}
+			lastErr = err
+			zap.L().Warn("搜索服务探测失败，准备重试",
+				zap.Int("attempt", attempt),
+				zap.Int("max_attempts", maxAttempts),
+				zap.String("base_url", baseURL),
+				zap.Error(err))
+		}
+		if attempt < maxAttempts {
+			time.Sleep(5 * time.Second)
+		}
+	}
+	zap.L().Warn("搜索服务探测连续失败",
+		zap.Int("max_attempts", maxAttempts),
+		zap.String("base_url", baseURL),
+		zap.Error(lastErr))
+	return false
+}
+
 // searchAndSavePlayURLs 搜索播放地址并保存到episodes表（多线程并发执行）
 func (s *DoubanSyncService) searchAndSavePlayURLs() error {
 	zap.L().Info("开始搜索播放地址")
+	if !isSearchAPIAvailable() {
+		zap.L().Warn("搜索服务未启动或不可达，跳过本次播放地址搜索",
+			zap.String("base_url", searchAPIBaseURL()))
+		return nil
+	}
 	s.resetInsertedVideos()
 
 	// 跳过 status=0 和 is_completed=1，只搜标题有内容的视频
@@ -1352,13 +1471,8 @@ func (s *DoubanSyncService) searchAndSavePlayURLs() error {
 
 // searchAndSavePlayURLsForVideo 为单个视频搜索播放地址并保存
 func (s *DoubanSyncService) searchAndSavePlayURLsForVideo(video *model.Video) error {
-	// 从配置读取搜索API地址，如果没有配置则使用默认值
-	baseURL := config.Cfg.GetString("search_api.base_url")
-	if baseURL == "" {
-		baseURL = "http://124.222.196.128:3000"
-	}
 	// 构建搜索URL，使用title替换q参数
-	searchURL := fmt.Sprintf("%s/api/search?q=%s", baseURL, url.QueryEscape(video.Title))
+	searchURL := fmt.Sprintf("%s/api/search?q=%s", searchAPIBaseURL(), url.QueryEscape(video.Title))
 
 	// 创建HTTP请求
 	req, err := http.NewRequest("GET", searchURL, nil)
@@ -1405,7 +1519,8 @@ func (s *DoubanSyncService) searchAndSavePlayURLsForVideo(video *model.Video) er
 	// 2. 过滤：标题中包含解说、粤语、加更 关键字的 -> 丢弃
 	// 3. 过滤：数据源是否在白名单内 (dyttzy / ffzy / ruyi)？否 -> 丢弃
 	// 4. 择优：多源共存时，仅选最高优先级的一家 (dyttzy > ffzy > ruyi)
-	// 5. 兜底：当没有任何结果匹配时，若存在 title 完全匹配且 douban_id 为 0 的数据则选用
+	// 5. 兜底：当没有任何结果匹配时，若存在 title 完全匹配且 douban_id 为 0 的数据，
+	//    仍仅从 dyttzy / ffzy / ruyi 中按 dyttzy > ffzy > ruyi 择优选用
 	var selectedResult *SearchResult
 	bestPriority := searchSourcePriorityUnknown
 	for i := range searchResponse.Results {
@@ -1439,6 +1554,8 @@ func (s *DoubanSyncService) searchAndSavePlayURLsForVideo(video *model.Video) er
 	}
 
 	// 5. 兜底：主规则无命中时，选用 title 完全匹配且 douban_id 为 0 的结果
+	//    仍仅限 dyttzy / ffzy / ruyi，并按 dyttzy > ffzy > ruyi 择优
+	matchedByFallback := false
 	if selectedResult == nil {
 		bestPriority = searchSourcePriorityUnknown
 		for i := range searchResponse.Results {
@@ -1454,16 +1571,28 @@ func (s *DoubanSyncService) searchAndSavePlayURLsForVideo(video *model.Video) er
 			if strings.Contains(result.Title, "解说") || strings.Contains(result.Title, "粤语") || strings.Contains(result.Title, "加更") {
 				continue
 			}
-			// 多条兜底候选时仍按 dyttzy > ffzy > ruyi 择优；其它源也可作为最后候选
 			priority := getSearchSourcePriority(result.Source)
+			if priority == searchSourcePriorityUnknown {
+				continue
+			}
 			if selectedResult == nil || priority < bestPriority {
 				selectedResult = result
 				bestPriority = priority
+				matchedByFallback = true
 			}
 		}
 	}
 	if selectedResult == nil {
 		return nil
+	}
+	if matchedByFallback {
+		zap.L().Info("搜索播放地址命中兜底规则",
+			zap.Int64("video_id", video.ID),
+			zap.String("video_title", video.Title),
+			zap.String("result_title", selectedResult.Title),
+			zap.String("source", selectedResult.Source),
+			zap.String("source_name", selectedResult.SourceName),
+			zap.Int("episode_count", len(selectedResult.Episodes)))
 	}
 	result := *selectedResult
 

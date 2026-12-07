@@ -90,6 +90,9 @@
             <el-table-column column-key="progress" label="进度" :width="watchesColWidth('progress', 90)">
               <template #default="scope">{{ formatProgress(scope.row.last_position_ms) }}</template>
             </el-table-column>
+            <el-table-column prop="device" label="设备" :width="watchesColWidth('device')" min-width="140" show-overflow-tooltip>
+              <template #default="scope">{{ scope.row.device || '—' }}</template>
+            </el-table-column>
             <el-table-column prop="last_played_at" label="最后观看" :width="watchesColWidth('last_played_at', 165)">
               <template #default="scope">{{ scope.row.last_played_at || '—' }}</template>
             </el-table-column>

@@ -104,6 +104,7 @@ type WatchRecordResponse struct {
 	EpisodeNumber  int64  `json:"episode_number"`
 	PlayCount      int64  `json:"play_count"`
 	LastPositionMs int64  `json:"last_position_ms"`
+	Device         string `json:"device"`
 	LastPlayedAt   string `json:"last_played_at"`
 	CreatedAt      string `json:"created_at"`
 }
@@ -142,6 +143,7 @@ func (h *UserHandler) ListWatchRecords(c *gin.Context) {
 			EpisodeNumber:  row.EpisodeNumber,
 			PlayCount:      row.PlayCount,
 			LastPositionMs: row.LastPositionMs,
+			Device:         row.Device,
 			CreatedAt:      formatAdminTime(row.CreatedAt),
 		}
 		if !row.LastPlayedAt.IsZero() {

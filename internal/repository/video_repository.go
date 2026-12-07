@@ -62,7 +62,7 @@ type VideoRepository interface {
 	// FindNeedDetailVideos 查找需要补充详情的视频（source_id不为空且release_date和country_json都为空）
 	FindNeedDetailVideos(limit int) ([]*model.Video, error)
 
-	// FindNeedDetailVideosByType 根据类型查找需要补充详情的视频（source_id不为空且release_date和country_json都为空）
+	// FindNeedDetailVideosByType 根据类型查找需要补充详情的视频（source_id不为空且release_date为空或country_json为空）
 	FindNeedDetailVideosByType(videoType string, limit int) ([]*model.Video, error)
 
 	// FindAllVideos 查找所有视频（仅返回 id 和 title）
@@ -252,10 +252,13 @@ func (r *videoRepository) FindNeedDetailVideos(limit int) ([]*model.Video, error
 }
 
 // FindNeedDetailVideosByType 根据类型查找需要补充详情的视频
-// 条件：source_id不为空且release_date和country_json都为空。status 为 0 的不处理。
+// 条件：source_id不为空，且 release_date 为空 或 country_json 为空。status 为 0 的不处理。
 func (r *videoRepository) FindNeedDetailVideosByType(videoType string, limit int) ([]*model.Video, error) {
 	var videos []*model.Video
-	err := database.DB.Where("source_id IS NOT NULL AND source_id != 0 AND type = ? AND (status IS NULL OR status != ?) AND (release_date IS NULL) AND (country_json IS NULL OR country_json = '[]')", videoType, "0").
+	err := database.DB.Where(
+		"source_id IS NOT NULL AND source_id != 0 AND type = ? AND (status IS NULL OR status != ?) AND ((release_date IS NULL) OR (country_json IS NULL OR country_json = '[]'))",
+		videoType, "0",
+	).
 		Limit(limit).
 		Find(&videos).Error
 	if err != nil {

@@ -52,6 +52,7 @@ type UserWatchRecord struct {
 	PlayCount      int64     `gorm:"column:play_count;default:0;comment:观看次数" json:"play_count"`
 	EpisodeNumber  int64     `gorm:"column:episode_number;default:1;comment:集数编号" json:"episode_number"`
 	LastPositionMs int64     `gorm:"column:last_position_ms;default:0;comment:观看进度位置(毫秒)" json:"last_position_ms"`
+	Device         string    `gorm:"column:device;size:100;comment:最后观看设备" json:"device"`
 	LastPlayedAt   time.Time `gorm:"column:last_played_at;comment:最后观看时间" json:"last_played_at"`
 	CreatedAt      time.Time `gorm:"autoCreateTime;comment:首次观看时间" json:"created_at"`
 	UpdatedAt      time.Time `gorm:"autoUpdateTime;comment:更新时间" json:"updated_at"`

@@ -23,6 +23,7 @@ type UserWatchRecordItem struct {
 	EpisodeNumber  int64
 	PlayCount      int64
 	LastPositionMs int64
+	Device         string
 	LastPlayedAt   time.Time
 	CreatedAt      time.Time
 }
@@ -89,7 +90,7 @@ func (r *userRepository) ListWatchRecords(keyword string, limit, offset int) ([]
 	keyword = strings.TrimSpace(keyword)
 	if keyword != "" {
 		like := "%" + keyword + "%"
-		query = query.Where("u.username LIKE ? OR u.nickname LIKE ? OR v.title LIKE ?", like, like, like)
+		query = query.Where("u.username LIKE ? OR u.nickname LIKE ? OR v.title LIKE ? OR r.device LIKE ?", like, like, like, like)
 	}
 
 	var total int64
@@ -101,7 +102,7 @@ func (r *userRepository) ListWatchRecords(keyword string, limit, offset int) ([]
 	err := query.Session(&gorm.Session{}).
 		Select(`r.id, r.user_id, u.username, u.nickname, r.video_id, v.title AS video_title,
 			r.episode_id, r.episode_name, r.episode_number, r.play_count, r.last_position_ms,
-			r.last_played_at, r.created_at`).
+			r.device, r.last_played_at, r.created_at`).
 		Order("r.last_played_at DESC").
 		Limit(limit).
 		Offset(offset).
