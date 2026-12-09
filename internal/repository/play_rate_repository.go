@@ -35,6 +35,8 @@ type PlayRateRecord struct {
 	KindLabel   string     `json:"kind_label"`
 	IP          string     `json:"ip,omitempty"`
 	UserID      int64      `json:"user_id,omitempty"`
+	Username    string     `json:"username,omitempty"`
+	Nickname    string     `json:"nickname,omitempty"`
 	RedisType   string     `json:"redis_type"`
 	Value       string     `json:"value,omitempty"`
 	Count       int64      `json:"count"`
@@ -178,7 +180,12 @@ func (r *playRateRepository) Update(ctx context.Context, key string, ttlSeconds 
 		if ttl <= 0 {
 			return nil, fmt.Errorf("封禁时长必须大于 0 秒")
 		}
-		if err := cache.Rdb.Set(ctx, key, "1", time.Duration(ttl)*time.Second).Err(); err != nil {
+		// 保留触发用户 ID（旧数据可能仍是 "1"）
+		banVal := strings.TrimSpace(rec.Value)
+		if banVal == "" {
+			banVal = "1"
+		}
+		if err := cache.Rdb.Set(ctx, key, banVal, time.Duration(ttl)*time.Second).Err(); err != nil {
 			return nil, err
 		}
 	case PlayRateKindViolations:
@@ -299,6 +306,8 @@ func (r *playRateRepository) loadRecord(ctx context.Context, key string) (*PlayR
 			}
 		} else if kind == PlayRateKindBan {
 			rec.Count = 1
+			// 新封禁值格式 uid:{userID}；旧数据可能是 "1"
+			rec.UserID = parseBanTriggerUserID(val)
 		}
 	case "zset":
 		count, err := cache.Rdb.ZCard(ctx, key).Result()
@@ -330,24 +339,9 @@ func (r *playRateRepository) loadRecord(ctx context.Context, key string) (*PlayR
 }
 
 func patternsForKind(kind string) []string {
-	switch strings.TrimSpace(kind) {
-	case PlayRateKindBan:
-		return []string{playRateBanPrefix + "*"}
-	case PlayRateKindUser:
-		return []string{playRateUserPrefix + "*"}
-	case PlayRateKindIP:
-		return []string{playRateIPPrefix + "*"}
-	case PlayRateKindViolations:
-		return []string{playRateViolationsPrefix + "*"}
-	default:
-		// 默认优先展示已触发的风控结果：封禁 + 连续违规；同时附带窗口记录便于排查
-		return []string{
-			playRateBanPrefix + "*",
-			playRateViolationsPrefix + "*",
-			playRateIPPrefix + "*",
-			playRateUserPrefix + "*",
-		}
-	}
+	// 管理后台列表仅展示 IP 封禁；其它窗口/违规 key 不进入列表
+	_ = kind
+	return []string{playRateBanPrefix + "*"}
 }
 
 func matchFilter(rec PlayRateRecord, filter PlayRateListFilter) bool {
@@ -376,6 +370,18 @@ func kindOrder(kind string) int {
 	default:
 		return 9
 	}
+}
+
+func parseBanTriggerUserID(val string) int64 {
+	val = strings.TrimSpace(val)
+	if strings.HasPrefix(val, "uid:") {
+		id, err := strconv.ParseInt(val[4:], 10, 64)
+		if err != nil || id <= 0 {
+			return 0
+		}
+		return id
+	}
+	return 0
 }
 
 func kindLabel(kind string) string {

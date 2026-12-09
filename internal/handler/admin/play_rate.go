@@ -7,9 +7,11 @@ import (
 	"strings"
 	"time"
 
+	"video-service/internal/model"
 	"video-service/internal/pkg/oplog"
 	"video-service/internal/pkg/response"
 	"video-service/internal/repository"
+	"video-service/pkg/infrastructure/database"
 
 	"github.com/gin-gonic/gin"
 	"github.com/redis/go-redis/v9"
@@ -72,7 +74,7 @@ func (h *PlayRateHandler) List(c *gin.Context) {
 	defer cancel()
 
 	list, total, err := h.repo.List(ctx, repository.PlayRateListFilter{
-		Kind:   strings.TrimSpace(req.Kind),
+		Kind:   repository.PlayRateKindBan, // 列表仅展示封禁 IP
 		IP:     strings.TrimSpace(req.IP),
 		UserID: userID,
 		Page:   req.Page,
@@ -84,12 +86,51 @@ func (h *PlayRateHandler) List(c *gin.Context) {
 		return
 	}
 
+	enrichPlayRateUsers(list)
+
 	response.Success(c, gin.H{
 		"list":      list,
 		"total":     total,
 		"page":      req.Page,
 		"page_size": req.PageSize,
 	})
+}
+
+func enrichPlayRateUsers(list []repository.PlayRateRecord) {
+	if len(list) == 0 || database.DB == nil {
+		return
+	}
+	ids := make([]int64, 0, len(list))
+	seen := map[int64]struct{}{}
+	for _, item := range list {
+		if item.UserID <= 0 {
+			continue
+		}
+		if _, ok := seen[item.UserID]; ok {
+			continue
+		}
+		seen[item.UserID] = struct{}{}
+		ids = append(ids, item.UserID)
+	}
+	if len(ids) == 0 {
+		return
+	}
+
+	var users []model.User
+	if err := database.DB.Select("id", "username", "nickname").Where("id IN ?", ids).Find(&users).Error; err != nil {
+		zap.L().Warn("填充封控用户信息失败", zap.Error(err))
+		return
+	}
+	byID := make(map[int64]model.User, len(users))
+	for _, u := range users {
+		byID[u.ID] = u
+	}
+	for i := range list {
+		if u, ok := byID[list[i].UserID]; ok {
+			list[i].Username = u.Username
+			list[i].Nickname = u.Nickname
+		}
+	}
 }
 
 // Get 获取单条封控记录
