@@ -66,21 +66,22 @@
 
     <el-card class="list-card" shadow="hover">
       <div class="list-card-stretch">
-        <div class="table-scroll">
+        <div ref="memberContainerRef" class="table-scroll">
           <el-table
             :data="list"
             class="member-list-table"
             border
+            :fit="false"
             allow-drag-last-column
             height="100%"
             v-loading="loading"
-            table-layout="fixed"
+            :style="memberTableStyle"
             @selection-change="onSelectionChange"
             @header-dragend="onMemberColDragEnd"
           >
             <el-table-column v-if="isSuper" type="selection" width="44" :selectable="rowSelectable" />
             <el-table-column prop="id" label="ID" :width="memberColWidth('id', 72)" />
-            <el-table-column prop="code" label="兑换码" :width="memberColWidth('code')" min-width="140" show-overflow-tooltip />
+            <el-table-column prop="code" label="兑换码" :width="memberColWidth('code', 140)" show-overflow-tooltip />
             <el-table-column prop="plan_code" label="套餐" :width="memberColWidth('plan_code', 110)" />
             <el-table-column prop="duration_days" label="天数" :width="memberColWidth('duration_days', 72)" align="center" />
             <el-table-column prop="redeem_deadline" label="兑换截止" :width="memberColWidth('redeem_deadline', 170)" />
@@ -214,7 +215,7 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import axios from 'axios'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useTableColumnWidths } from '../composables/useTableColumnWidths'
@@ -224,8 +225,14 @@ const props = defineProps({
   isSuper: { type: Boolean, default: false }
 })
 
-const { colWidth: memberColWidth, onHeaderDragEnd: onMemberColDragEnd } =
-  useTableColumnWidths('membership-redeem-list')
+const {
+  colWidth: memberColWidth,
+  onHeaderDragEnd: onMemberColDragEnd,
+  containerRef: memberContainerRef,
+  tableStyle: memberTableStyle
+} = useTableColumnWidths('membership-redeem-list', {
+  extraFixedWidth: computed(() => (props.isSuper ? 44 : 0))
+})
 
 const loading = ref(false)
 const list = ref([])
@@ -567,6 +574,8 @@ onMounted(async () => {
 .table-scroll {
   flex: 1;
   min-height: 0;
+  width: 100%;
+  overflow: hidden;
 }
 
 .pagination {

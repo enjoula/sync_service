@@ -33,14 +33,15 @@
 
     <el-card class="list-card" shadow="hover">
       <div class="list-card-stretch">
-        <div class="table-scroll">
+        <div ref="containerRef" class="table-scroll">
           <el-table
             :data="list"
             border
+            :fit="false"
             allow-drag-last-column
             height="100%"
             v-loading="loading"
-            table-layout="fixed"
+            :style="tableStyle"
             @header-dragend="onColDragEnd"
           >
             <el-table-column prop="ip" label="封禁 IP" :width="colWidth('ip', 150)" show-overflow-tooltip>
@@ -52,16 +53,13 @@
             <el-table-column prop="username" label="用户账号" :width="colWidth('username', 140)" show-overflow-tooltip>
               <template #default="{ row }">{{ row.username || '—' }}</template>
             </el-table-column>
-            <el-table-column prop="nickname" label="昵称" :width="colWidth('nickname', 120)" show-overflow-tooltip>
-              <template #default="{ row }">{{ row.nickname || '—' }}</template>
-            </el-table-column>
             <el-table-column column-key="ttl" label="剩余时长" :width="colWidth('ttl', 120)" align="center">
               <template #default="{ row }">{{ formatTTL(row.ttl_seconds) }}</template>
             </el-table-column>
             <el-table-column column-key="expires_at" label="到期时间" :width="colWidth('expires_at', 170)">
               <template #default="{ row }">{{ formatTime(row.expires_at) }}</template>
             </el-table-column>
-            <el-table-column prop="key" label="Redis Key" :width="colWidth('key')" min-width="220" show-overflow-tooltip />
+            <el-table-column prop="key" label="Redis Key" :width="colWidth('key', 220)" show-overflow-tooltip />
             <el-table-column column-key="actions" label="操作" :width="colWidth('actions', 150)" fixed="right">
               <template #default="{ row }">
                 <el-button v-if="canWrite" link type="primary" size="small" @click="openEdit(row)">
@@ -129,7 +127,12 @@ defineProps({
   canWrite: { type: Boolean, default: false }
 })
 
-const { colWidth, onHeaderDragEnd: onColDragEnd } = useTableColumnWidths('play-rate-ban-list')
+const {
+  colWidth,
+  onHeaderDragEnd: onColDragEnd,
+  containerRef,
+  tableStyle
+} = useTableColumnWidths('play-rate-ban-list')
 
 const loading = ref(false)
 const saving = ref(false)
@@ -172,9 +175,7 @@ const formatTime = (value) => {
 }
 
 const accountText = (row) => {
-  if (row.username) {
-    return row.nickname ? `${row.username}（${row.nickname}）` : row.username
-  }
+  if (row.username) return row.username
   if (row.user_id) return `ID ${row.user_id}`
   return '—'
 }
@@ -309,6 +310,8 @@ onMounted(loadList)
 .table-scroll {
   flex: 1;
   min-height: 0;
+  width: 100%;
+  overflow: hidden;
 }
 .pager {
   margin-top: 10px;

@@ -87,7 +87,7 @@
     <!-- 视频列表（列多时在容器内横向滚动） -->
     <el-card class="list-card" shadow="hover">
       <div class="list-card-stretch">
-        <div class="video-table-scroll">
+        <div ref="videoContainerRef" class="video-table-scroll">
           <el-table
             :data="videoList"
             class="video-list-table"
@@ -95,7 +95,7 @@
             :fit="false"
             allow-drag-last-column
             height="100%"
-            style="width: 100%"
+            :style="videoTableStyle"
             @row-click="handleVideoClick"
             @header-dragend="onVideoColDragEnd"
           >
@@ -222,37 +222,40 @@
       <div v-if="selectedVideo">
         <h3>{{ selectedVideo.title }} - 剧集列表</h3>
         <el-button v-if="canWrite" type="primary" style="margin-bottom: 20px" @click="openEpisodeForm()">添加剧集</el-button>
-        <el-table
-          :data="episodeList"
-          border
-          allow-drag-last-column
-          style="width: 100%"
-          @header-dragend="onEpisodeColDragEnd"
-        >
-          <el-table-column prop="id" label="ID" :width="episodeColWidth('id', 80)" />
-          <el-table-column prop="episode_number" label="集数" :width="episodeColWidth('episode_number', 80)" />
-          <el-table-column prop="name" label="名称" :width="episodeColWidth('name')" min-width="160" show-overflow-tooltip />
-          <el-table-column prop="charge_mode" label="访问档" :width="episodeColWidth('charge_mode', 100)" align="center">
-            <template #default="scope">
-              <el-tag size="small" :type="chargeModeTagType(scope.row.charge_mode || selectedVideo?.charge_mode)" effect="plain">
-                {{ scope.row.charge_mode ? chargeModeText(scope.row.charge_mode) : `继承(${chargeModeText(selectedVideo?.charge_mode)})` }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="channel" label="渠道" :width="episodeColWidth('channel')" min-width="120" show-overflow-tooltip />
-          <el-table-column prop="play_urls" label="播放地址" :width="episodeColWidth('play_urls')" min-width="280" show-overflow-tooltip />
-          <el-table-column prop="duration_seconds" label="时长(秒)" :width="episodeColWidth('duration_seconds', 100)" />
-          <el-table-column v-if="canWrite" column-key="actions" label="操作" :width="episodeColWidth('actions', 150)" fixed="right">
-            <template #default="scope">
-              <el-button size="small" type="primary" @click="openEpisodeForm(scope.row)">
-                编辑
-              </el-button>
-              <el-button size="small" type="danger" @click="deleteEpisode(scope.row.id)">
-                删除
-              </el-button>
-            </template>
-          </el-table-column>
-        </el-table>
+        <div ref="episodeContainerRef" class="episode-table-scroll">
+          <el-table
+            :data="episodeList"
+            border
+            :fit="false"
+            allow-drag-last-column
+            :style="episodeTableStyle"
+            @header-dragend="onEpisodeColDragEnd"
+          >
+            <el-table-column prop="id" label="ID" :width="episodeColWidth('id', 80)" />
+            <el-table-column prop="episode_number" label="集数" :width="episodeColWidth('episode_number', 80)" />
+            <el-table-column prop="name" label="名称" :width="episodeColWidth('name', 160)" show-overflow-tooltip />
+            <el-table-column prop="charge_mode" label="访问档" :width="episodeColWidth('charge_mode', 100)" align="center">
+              <template #default="scope">
+                <el-tag size="small" :type="chargeModeTagType(scope.row.charge_mode || selectedVideo?.charge_mode)" effect="plain">
+                  {{ scope.row.charge_mode ? chargeModeText(scope.row.charge_mode) : `继承(${chargeModeText(selectedVideo?.charge_mode)})` }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="channel" label="渠道" :width="episodeColWidth('channel', 120)" show-overflow-tooltip />
+            <el-table-column prop="play_urls" label="播放地址" :width="episodeColWidth('play_urls', 280)" show-overflow-tooltip />
+            <el-table-column prop="duration_seconds" label="时长(秒)" :width="episodeColWidth('duration_seconds', 100)" />
+            <el-table-column v-if="canWrite" column-key="actions" label="操作" :width="episodeColWidth('actions', 150)" fixed="right">
+              <template #default="scope">
+                <el-button size="small" type="primary" @click="openEpisodeForm(scope.row)">
+                  编辑
+                </el-button>
+                <el-button size="small" type="danger" @click="deleteEpisode(scope.row.id)">
+                  删除
+                </el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
       </div>
       <div v-else>
         <el-empty description="请选择一个视频" />
@@ -622,8 +625,18 @@ import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import { useTableColumnWidths } from '../composables/useTableColumnWidths'
 
-const { colWidth: videoColWidth, onHeaderDragEnd: onVideoColDragEnd } = useTableColumnWidths('video-list')
-const { colWidth: episodeColWidth, onHeaderDragEnd: onEpisodeColDragEnd } = useTableColumnWidths('episode-list')
+const {
+  colWidth: videoColWidth,
+  onHeaderDragEnd: onVideoColDragEnd,
+  containerRef: videoContainerRef,
+  tableStyle: videoTableStyle
+} = useTableColumnWidths('video-list')
+const {
+  colWidth: episodeColWidth,
+  onHeaderDragEnd: onEpisodeColDragEnd,
+  containerRef: episodeContainerRef,
+  tableStyle: episodeTableStyle
+} = useTableColumnWidths('episode-list')
 
 defineProps({
   canWrite: {
@@ -1404,7 +1417,7 @@ onMounted(() => {
   justify-content: flex-end;
 }
 
-/* 表格区吃掉卡片内剩余高度，横向/纵向滚动由 el-table 内部处理 */
+/* 表格区吃掉卡片内剩余高度；列宽不足时由 el-table 内部横向滚动 */
 .video-table-scroll {
   flex: 1;
   min-width: 0;
@@ -1415,10 +1428,14 @@ onMounted(() => {
 }
 
 .video-table-scroll :deep(.video-list-table.el-table) {
-  width: 100%;
-  max-width: 100%;
   --el-table-border-color: #1E2A3F;
   font-size: 12px;
+}
+
+.episode-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .video-table-scroll :deep(.video-list-table .el-table__header th),

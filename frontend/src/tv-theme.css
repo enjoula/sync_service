@@ -1,3 +1,15 @@
+/* 管理后台所有列表表头居中（不影响表体对齐） */
+.el-table .el-table__header th.el-table__cell,
+.el-table .el-table__fixed-header-wrapper th.el-table__cell {
+  text-align: center !important;
+}
+
+.el-table .el-table__header th.el-table__cell > .cell,
+.el-table .el-table__fixed-header-wrapper th.el-table__cell > .cell {
+  text-align: center !important;
+  justify-content: center;
+}
+
 /* 必须晚于 element-plus 暗色变量加载，否则列表区仍是组件默认灰。 */
 html.dark {
   --el-color-primary: #78F0FF;

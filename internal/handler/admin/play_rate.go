@@ -117,7 +117,7 @@ func enrichPlayRateUsers(list []repository.PlayRateRecord) {
 	}
 
 	var users []model.User
-	if err := database.DB.Select("id", "username", "nickname").Where("id IN ?", ids).Find(&users).Error; err != nil {
+	if err := database.DB.Select("id", "username").Where("id IN ?", ids).Find(&users).Error; err != nil {
 		zap.L().Warn("填充封控用户信息失败", zap.Error(err))
 		return
 	}
@@ -128,7 +128,6 @@ func enrichPlayRateUsers(list []repository.PlayRateRecord) {
 	for i := range list {
 		if u, ok := byID[list[i].UserID]; ok {
 			list[i].Username = u.Username
-			list[i].Nickname = u.Nickname
 		}
 	}
 }

@@ -27,14 +27,24 @@
         <el-aside width="130px" class="aside">
           <el-menu
             :default-active="activeMenu"
-            :key="activeMenu"
+            :default-openeds="[]"
             class="el-menu-vertical-demo"
             @select="handleMenuSelect"
           >
-            <el-menu-item v-for="item in visibleMenus" :key="item.index" :index="item.index">
+            <el-menu-item v-for="item in primaryMenus" :key="item.index" :index="item.index">
               <el-icon><component :is="item.icon" /></el-icon>
               <span>{{ item.label }}</span>
             </el-menu-item>
+            <el-sub-menu v-if="systemMenus.length" index="system">
+              <template #title>
+                <el-icon><Tools /></el-icon>
+                <span>系统</span>
+              </template>
+              <el-menu-item v-for="item in systemMenus" :key="item.index" :index="item.index">
+                <el-icon><component :is="item.icon" /></el-icon>
+                <span>{{ item.label }}</span>
+              </el-menu-item>
+            </el-sub-menu>
           </el-menu>
         </el-aside>
         <el-main class="app-main">
@@ -88,7 +98,7 @@ import OperationLogManagement from './views/OperationLogManagement.vue'
 import AdminManagement from './views/AdminManagement.vue'
 import MembershipManagement from './views/MembershipManagement.vue'
 import Login from './views/Login.vue'
-import { VideoCamera, User, ChatDotRound, Document, Star, Setting, Warning } from '@element-plus/icons-vue'
+import { VideoCamera, User, ChatDotRound, Document, Star, Setting, Warning, Tools } from '@element-plus/icons-vue'
 import { clearSession, getProfile, getToken, hasPerm, setSession } from './auth'
 
 const menus = [
@@ -97,8 +107,8 @@ const menus = [
   { index: 'user', label: '用户管理', perm: 'user:read', icon: User },
   { index: 'feedback', label: '用户反馈', perm: 'feedback:read', icon: ChatDotRound },
   { index: 'play-rate', label: '封控管理', perm: 'play_rate:read', icon: Warning },
-  { index: 'oplog', label: '操作日志', perm: 'log:read', icon: Document },
-  { index: 'admin', label: '管理员', perm: 'admin:manage', icon: Setting }
+  { index: 'oplog', label: '操作日志', perm: 'log:read', icon: Document, group: 'system' },
+  { index: 'admin', label: '管理员', perm: 'admin:manage', icon: Setting, group: 'system' }
 ]
 
 const checking = ref(true)
@@ -116,6 +126,8 @@ const schedulerSaving = ref(false)
 const schedulerReady = ref(false)
 
 const visibleMenus = computed(() => menus.filter((item) => hasPerm(profile.value, item.perm)))
+const primaryMenus = computed(() => visibleMenus.value.filter((item) => item.group !== 'system'))
+const systemMenus = computed(() => visibleMenus.value.filter((item) => item.group === 'system'))
 const isSuper = computed(() => profile.value?.role === 'super')
 
 const can = (perm) => hasPerm(profile.value, perm)
@@ -312,27 +324,46 @@ onUnmounted(() => {
   color: #78F0FF;
 }
 
-:deep(.el-menu-item:hover) {
+:deep(.el-menu-item:hover),
+:deep(.el-sub-menu__title:hover) {
   background-color: #151C2E !important;
   color: #EAF0F8;
 }
 
-:deep(.el-menu-item) {
+:deep(.el-menu-item),
+:deep(.el-sub-menu__title) {
   height: 42px;
   line-height: 42px;
   border-radius: 10px;
   margin: 4px 6px;
-  padding: 0 10px 0 6px;
+  padding: 0 10px 0 6px !important;
+  color: #8E9AAF;
 }
 
-:deep(.el-menu-item__content) {
+:deep(.el-menu-item__content),
+:deep(.el-sub-menu__title) {
   padding-left: 0;
   justify-content: flex-start;
   font-size: 14px;
 }
 
-:deep(.el-menu-item__content span) {
+:deep(.el-menu-item__content span),
+:deep(.el-sub-menu__title span) {
   font-size: 14px;
+}
+
+:deep(.el-sub-menu .el-menu) {
+  background: transparent !important;
+}
+
+:deep(.el-sub-menu .el-menu-item) {
+  min-width: 0;
+  padding-left: 18px !important;
+}
+
+:deep(.el-sub-menu__icon-arrow) {
+  right: 8px;
+  color: #8E9AAF;
 }
 
 .header {

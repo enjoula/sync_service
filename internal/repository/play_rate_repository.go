@@ -36,7 +36,6 @@ type PlayRateRecord struct {
 	IP          string     `json:"ip,omitempty"`
 	UserID      int64      `json:"user_id,omitempty"`
 	Username    string     `json:"username,omitempty"`
-	Nickname    string     `json:"nickname,omitempty"`
 	RedisType   string     `json:"redis_type"`
 	Value       string     `json:"value,omitempty"`
 	Count       int64      `json:"count"`

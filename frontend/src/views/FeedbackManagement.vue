@@ -60,15 +60,16 @@
 
     <el-card class="list-card" shadow="hover">
       <div class="list-card-stretch">
-        <div class="feedback-table-scroll">
+        <div ref="feedbackContainerRef" class="feedback-table-scroll">
           <el-table
             :data="feedbackList"
             class="feedback-list-table"
             border
+            :fit="false"
             allow-drag-last-column
             height="100%"
             v-loading="loading"
-            table-layout="fixed"
+            :style="feedbackTableStyle"
             @header-dragend="onFeedbackColDragEnd"
           >
             <el-table-column prop="id" label="ID" :width="feedbackColWidth('id', 64)" />
@@ -91,7 +92,7 @@
                 {{ scope.row.problem_label || scope.row.problem_type }}
               </template>
             </el-table-column>
-            <el-table-column column-key="video_keyword" label="视频/关键词" :width="feedbackColWidth('video_keyword')" min-width="150" show-overflow-tooltip>
+            <el-table-column column-key="video_keyword" label="视频/关键词" :width="feedbackColWidth('video_keyword', 150)" show-overflow-tooltip>
               <template #default="scope">
                 {{ scope.row.video_title || scope.row.search_keyword || '—' }}
               </template>
@@ -101,7 +102,7 @@
                 {{ scope.row.episode_number != null ? `第${scope.row.episode_number}集` : '—' }}
               </template>
             </el-table-column>
-            <el-table-column column-key="content" label="反馈内容" :width="feedbackColWidth('content')" min-width="150" show-overflow-tooltip>
+            <el-table-column column-key="content" label="反馈内容" :width="feedbackColWidth('content', 150)" show-overflow-tooltip>
               <template #default="scope">
                 {{ scope.row.content || '—' }}
               </template>
@@ -112,7 +113,7 @@
               </template>
             </el-table-column>
             <el-table-column prop="created_at" label="反馈/搜索时间" :width="feedbackColWidth('created_at', 170)" />
-            <el-table-column column-key="handled_by" label="处理人" :width="feedbackColWidth('handled_by')" min-width="160" show-overflow-tooltip>
+            <el-table-column column-key="handled_by" label="处理人" :width="feedbackColWidth('handled_by', 160)" show-overflow-tooltip>
               <template #default="scope">
                 {{ scope.row.handled_by_name || '—' }}
               </template>
@@ -231,7 +232,12 @@ import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import { useTableColumnWidths } from '../composables/useTableColumnWidths'
 
-const { colWidth: feedbackColWidth, onHeaderDragEnd: onFeedbackColDragEnd } = useTableColumnWidths('feedback-list')
+const {
+  colWidth: feedbackColWidth,
+  onHeaderDragEnd: onFeedbackColDragEnd,
+  containerRef: feedbackContainerRef,
+  tableStyle: feedbackTableStyle
+} = useTableColumnWidths('feedback-list')
 
 const props = defineProps({
   canWrite: {

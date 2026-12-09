@@ -43,14 +43,16 @@
 
     <el-card class="list-card" shadow="hover">
       <div class="list-card-stretch">
-        <div class="oplog-table-scroll">
+        <div ref="oplogContainerRef" class="oplog-table-scroll">
           <el-table
             :data="logList"
             class="oplog-list-table"
             border
+            :fit="false"
             allow-drag-last-column
             height="100%"
             v-loading="loading"
+            :style="oplogTableStyle"
             @header-dragend="onOplogColDragEnd"
           >
             <el-table-column prop="id" label="ID" :width="oplogColWidth('id', 80)" fixed />
@@ -66,10 +68,10 @@
                 {{ scope.row.object_label || scope.row.object_type }}
               </template>
             </el-table-column>
-            <el-table-column prop="object_name" label="对象名称" :width="oplogColWidth('object_name')" min-width="140" show-overflow-tooltip>
+            <el-table-column prop="object_name" label="对象名称" :width="oplogColWidth('object_name', 140)" show-overflow-tooltip>
               <template #default="scope">{{ scope.row.object_name || '—' }}</template>
             </el-table-column>
-            <el-table-column prop="object_id" label="对象ID" :width="oplogColWidth('object_id')" min-width="140" show-overflow-tooltip>
+            <el-table-column prop="object_id" label="对象ID" :width="oplogColWidth('object_id', 140)" show-overflow-tooltip>
               <template #default="scope">{{ scope.row.object_id || '—' }}</template>
             </el-table-column>
             <el-table-column column-key="result" label="结果" :width="oplogColWidth('result', 80)">
@@ -147,7 +149,12 @@ import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import { useTableColumnWidths } from '../composables/useTableColumnWidths'
 
-const { colWidth: oplogColWidth, onHeaderDragEnd: onOplogColDragEnd } = useTableColumnWidths('oplog-list')
+const {
+  colWidth: oplogColWidth,
+  onHeaderDragEnd: onOplogColDragEnd,
+  containerRef: oplogContainerRef,
+  tableStyle: oplogTableStyle
+} = useTableColumnWidths('oplog-list')
 
 const searchForm = reactive({
   action: '',

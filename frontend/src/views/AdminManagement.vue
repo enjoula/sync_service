@@ -23,19 +23,20 @@
 
     <el-card class="list-card" shadow="hover">
       <div class="list-card-stretch">
-        <div class="admin-table-scroll">
+        <div ref="adminContainerRef" class="admin-table-scroll">
           <el-table
             :data="accountList"
             class="admin-list-table"
             border
+            :fit="false"
             allow-drag-last-column
             height="100%"
-            table-layout="fixed"
+            :style="adminTableStyle"
             @header-dragend="onAdminColDragEnd"
           >
             <el-table-column prop="id" label="ID" :width="adminColWidth('id', 64)" />
             <el-table-column prop="username" label="用户名" :width="adminColWidth('username', 140)" show-overflow-tooltip />
-            <el-table-column prop="nickname" label="昵称" :width="adminColWidth('nickname')" min-width="220" show-overflow-tooltip>
+            <el-table-column prop="nickname" label="昵称" :width="adminColWidth('nickname', 220)" show-overflow-tooltip>
               <template #default="scope">
                 {{ scope.row.nickname || '—' }}
               </template>
@@ -117,7 +118,12 @@ import { ElMessage } from 'element-plus'
 import { getProfile } from '../auth'
 import { useTableColumnWidths } from '../composables/useTableColumnWidths'
 
-const { colWidth: adminColWidth, onHeaderDragEnd: onAdminColDragEnd } = useTableColumnWidths('admin-list')
+const {
+  colWidth: adminColWidth,
+  onHeaderDragEnd: onAdminColDragEnd,
+  containerRef: adminContainerRef,
+  tableStyle: adminTableStyle
+} = useTableColumnWidths('admin-list')
 
 const roleOptions = [
   { value: 'super', label: '超级管理员' },

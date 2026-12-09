@@ -26,24 +26,26 @@
 
     <el-card class="list-card" shadow="hover">
       <div class="list-card-stretch">
-        <div class="user-table-scroll">
+        <div ref="userTableScrollRef" class="user-table-scroll">
           <el-table
             v-if="activeTab === 'users'"
             :data="userList"
             class="user-list-table"
             border
+            :fit="false"
             allow-drag-last-column
             height="100%"
+            :style="usersTableStyle"
             @header-dragend="onUsersColDragEnd"
           >
             <el-table-column prop="id" label="ID" :width="usersColWidth('id', 180)" fixed show-overflow-tooltip />
-            <el-table-column prop="username" label="用户名" :width="usersColWidth('username')" min-width="120" show-overflow-tooltip />
-            <el-table-column prop="nickname" label="昵称" :width="usersColWidth('nickname')" min-width="120" show-overflow-tooltip>
+            <el-table-column prop="username" label="用户名" :width="usersColWidth('username', 120)" show-overflow-tooltip />
+            <el-table-column prop="nickname" label="昵称" :width="usersColWidth('nickname', 120)" show-overflow-tooltip>
               <template #default="scope">
                 {{ scope.row.nickname || '—' }}
               </template>
             </el-table-column>
-            <el-table-column prop="email" label="邮箱" :width="usersColWidth('email')" min-width="180" show-overflow-tooltip>
+            <el-table-column prop="email" label="邮箱" :width="usersColWidth('email', 180)" show-overflow-tooltip>
               <template #default="scope">
                 {{ scope.row.email || '—' }}
               </template>
@@ -69,28 +71,30 @@
             :data="watchList"
             class="user-list-table"
             border
+            :fit="false"
             allow-drag-last-column
             height="100%"
+            :style="watchesTableStyle"
             @header-dragend="onWatchesColDragEnd"
           >
             <el-table-column prop="user_id" label="用户ID" :width="watchesColWidth('user_id', 180)" fixed show-overflow-tooltip />
-            <el-table-column prop="username" label="用户名" :width="watchesColWidth('username')" min-width="120" show-overflow-tooltip>
+            <el-table-column prop="username" label="用户名" :width="watchesColWidth('username', 120)" show-overflow-tooltip>
               <template #default="scope">{{ scope.row.username || '—' }}</template>
             </el-table-column>
-            <el-table-column prop="nickname" label="昵称" :width="watchesColWidth('nickname')" min-width="120" show-overflow-tooltip>
+            <el-table-column prop="nickname" label="昵称" :width="watchesColWidth('nickname', 120)" show-overflow-tooltip>
               <template #default="scope">{{ scope.row.nickname || '—' }}</template>
             </el-table-column>
-            <el-table-column prop="video_title" label="视频" :width="watchesColWidth('video_title')" min-width="180" show-overflow-tooltip>
+            <el-table-column prop="video_title" label="视频" :width="watchesColWidth('video_title', 180)" show-overflow-tooltip>
               <template #default="scope">{{ scope.row.video_title || '—' }}</template>
             </el-table-column>
-            <el-table-column column-key="episode" label="剧集" :width="watchesColWidth('episode')" min-width="160" show-overflow-tooltip>
+            <el-table-column column-key="episode" label="剧集" :width="watchesColWidth('episode', 88)" show-overflow-tooltip>
               <template #default="scope">{{ episodeText(scope.row) }}</template>
             </el-table-column>
             <el-table-column prop="play_count" label="观看次数" :width="watchesColWidth('play_count', 90)" />
             <el-table-column column-key="progress" label="进度" :width="watchesColWidth('progress', 90)">
               <template #default="scope">{{ formatProgress(scope.row.last_position_ms) }}</template>
             </el-table-column>
-            <el-table-column prop="device" label="设备" :width="watchesColWidth('device')" min-width="140" show-overflow-tooltip>
+            <el-table-column prop="device" label="设备" :width="watchesColWidth('device', 140)" show-overflow-tooltip>
               <template #default="scope">{{ scope.row.device || '—' }}</template>
             </el-table-column>
             <el-table-column prop="last_played_at" label="最后观看" :width="watchesColWidth('last_played_at', 165)">
@@ -106,21 +110,23 @@
             :data="loginList"
             class="user-list-table"
             border
+            :fit="false"
             allow-drag-last-column
             height="100%"
+            :style="loginsTableStyle"
             @header-dragend="onLoginsColDragEnd"
           >
             <el-table-column prop="user_id" label="用户ID" :width="loginsColWidth('user_id', 180)" fixed show-overflow-tooltip />
-            <el-table-column prop="username" label="用户名" :width="loginsColWidth('username')" min-width="120" show-overflow-tooltip>
+            <el-table-column prop="username" label="用户名" :width="loginsColWidth('username', 120)" show-overflow-tooltip>
               <template #default="scope">{{ scope.row.username || '—' }}</template>
             </el-table-column>
-            <el-table-column prop="nickname" label="昵称" :width="loginsColWidth('nickname')" min-width="120" show-overflow-tooltip>
+            <el-table-column prop="nickname" label="昵称" :width="loginsColWidth('nickname', 120)" show-overflow-tooltip>
               <template #default="scope">{{ scope.row.nickname || '—' }}</template>
             </el-table-column>
-            <el-table-column prop="device" label="设备" :width="loginsColWidth('device')" min-width="140" show-overflow-tooltip>
+            <el-table-column prop="device" label="设备" :width="loginsColWidth('device', 140)" show-overflow-tooltip>
               <template #default="scope">{{ scope.row.device || '—' }}</template>
             </el-table-column>
-            <el-table-column prop="ip_address" label="IP" :width="loginsColWidth('ip_address')" min-width="140" show-overflow-tooltip>
+            <el-table-column prop="ip_address" label="IP" :width="loginsColWidth('ip_address', 140)" show-overflow-tooltip>
               <template #default="scope">{{ scope.row.ip_address || '—' }}</template>
             </el-table-column>
             <el-table-column column-key="status" label="状态" :width="loginsColWidth('status', 90)">
@@ -156,13 +162,39 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, onMounted } from 'vue'
+import { computed, reactive, ref, onMounted, watch } from 'vue'
 import axios from 'axios'
 import { useTableColumnWidths } from '../composables/useTableColumnWidths'
 
-const { colWidth: usersColWidth, onHeaderDragEnd: onUsersColDragEnd } = useTableColumnWidths('user-list')
-const { colWidth: watchesColWidth, onHeaderDragEnd: onWatchesColDragEnd } = useTableColumnWidths('user-watch-list')
-const { colWidth: loginsColWidth, onHeaderDragEnd: onLoginsColDragEnd } = useTableColumnWidths('user-login-list')
+const {
+  colWidth: usersColWidth,
+  onHeaderDragEnd: onUsersColDragEnd,
+  containerRef: usersContainerRef,
+  tableStyle: usersTableStyle
+} = useTableColumnWidths('user-list')
+const {
+  colWidth: watchesColWidth,
+  onHeaderDragEnd: onWatchesColDragEnd,
+  containerRef: watchesContainerRef,
+  tableStyle: watchesTableStyle
+} = useTableColumnWidths('user-watch-list')
+const {
+  colWidth: loginsColWidth,
+  onHeaderDragEnd: onLoginsColDragEnd,
+  containerRef: loginsContainerRef,
+  tableStyle: loginsTableStyle
+} = useTableColumnWidths('user-login-list')
+
+const userTableScrollRef = ref(null)
+watch(
+  userTableScrollRef,
+  (el) => {
+    usersContainerRef.value = el
+    watchesContainerRef.value = el
+    loginsContainerRef.value = el
+  },
+  { flush: 'post' }
+)
 
 const activeTab = ref('users')
 const keywords = reactive({
@@ -266,10 +298,9 @@ const handleCurrentChange = (current) => {
 }
 
 const episodeText = (row) => {
-  const number = row.episode_number ? `第${row.episode_number}集` : ''
-  const name = row.episode_name || ''
-  if (number && name) return `${number} ${name}`
-  return number || name || '—'
+  return row.episode_number != null && row.episode_number !== ''
+    ? `第${row.episode_number}集`
+    : '—'
 }
 
 const formatProgress = (ms) => {
@@ -408,8 +439,6 @@ onMounted(() => {
 }
 
 .user-table-scroll :deep(.user-list-table.el-table) {
-  width: max-content;
-  min-width: 100%;
   --el-table-border-color: #1E2A3F;
   font-size: 12px;
 }
