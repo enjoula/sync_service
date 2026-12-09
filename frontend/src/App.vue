@@ -44,6 +44,10 @@
             v-else-if="activeMenu === 'feedback'"
             :can-write="can('feedback:write')"
           />
+          <PlayRateManagement
+            v-else-if="activeMenu === 'play-rate'"
+            :can-write="can('play_rate:write')"
+          />
           <OperationLogManagement v-else-if="activeMenu === 'oplog'" />
           <AdminManagement v-else-if="activeMenu === 'admin'" />
           <MembershipManagement
@@ -79,11 +83,12 @@ import { ElMessage } from 'element-plus'
 import VideoManagement from './views/VideoManagement.vue'
 import UserManagement from './views/UserManagement.vue'
 import FeedbackManagement from './views/FeedbackManagement.vue'
+import PlayRateManagement from './views/PlayRateManagement.vue'
 import OperationLogManagement from './views/OperationLogManagement.vue'
 import AdminManagement from './views/AdminManagement.vue'
 import MembershipManagement from './views/MembershipManagement.vue'
 import Login from './views/Login.vue'
-import { VideoCamera, User, ChatDotRound, Document, Star, Setting } from '@element-plus/icons-vue'
+import { VideoCamera, User, ChatDotRound, Document, Star, Setting, Warning } from '@element-plus/icons-vue'
 import { clearSession, getProfile, getToken, hasPerm, setSession } from './auth'
 
 const menus = [
@@ -91,6 +96,7 @@ const menus = [
   { index: 'member', label: '会员管理', perm: 'member:read', icon: Star },
   { index: 'user', label: '用户管理', perm: 'user:read', icon: User },
   { index: 'feedback', label: '用户反馈', perm: 'feedback:read', icon: ChatDotRound },
+  { index: 'play-rate', label: '封控管理', perm: 'play_rate:read', icon: Warning },
   { index: 'oplog', label: '操作日志', perm: 'log:read', icon: Document },
   { index: 'admin', label: '管理员', perm: 'admin:manage', icon: Setting }
 ]

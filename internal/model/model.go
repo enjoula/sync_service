@@ -67,29 +67,29 @@ func (UserWatchRecord) TableName() string {
 // Video 视频模型
 // 存储视频/电影/电视剧的基本信息
 type Video struct {
-	ID           int64          `gorm:"primaryKey;autoIncrement:false;comment:视频ID，使用雪花算法生成（非自增主键）" json:"id"`          // 视频ID，主键，使用雪花算法生成（非自增）
-	SourceID     *int64         `gorm:"column:source_id;comment:来源站点的视频ID" json:"source_id"`                            // 视频来源三方ID
-	Source       string         `gorm:"size:255;comment:视频来源(如:douban、xiaoya)" json:"source"`                           // 视频来源三方
-	Title        string         `gorm:"size:255;comment:视频标题" json:"title"`                                             // 视频标题
-	Type         string         `gorm:"size:32;comment:视频类型(movie/tv/tvshow等)" json:"type"`                             // 视频类型（movie/tv/tvshow/anime/variety/doc）
-	CoverURL     string         `gorm:"column:cover_url;type:text;comment:封面图片地址" json:"cover_url"`                     // 封面图片URL
-	Description  string         `gorm:"type:text;comment:视频简介" json:"description"`                                      // 视频描述，文本类型
-	ReleaseDate  *time.Time     `gorm:"column:release_date;type:date;comment:上映日期（用于排序和范围查询）" json:"release_date"`      // 上映日期（用于排序和范围查询）
-	Score        *float64       `gorm:"column:score;type:decimal(3,1);comment:评分（数值类型，用于排序和范围查询）" json:"score"`         // 评分（数值类型，用于排序和范围查询）
-	CountryJSON  datatypes.JSON `gorm:"column:country_json;type:json;comment:国家/地区（JSON数组，支持多值筛选）" json:"country_json"` // 国家/地区（JSON数组，支持多值筛选）
-	DirectorJSON datatypes.JSON `gorm:"column:director_json;type:json;comment:导演（JSON数组，支持多值筛选）" json:"director_json"`  // 导演（JSON数组，支持多值筛选）
-	ActorsJSON   datatypes.JSON `gorm:"column:actors_json;type:json;comment:演员列表（JSON数组，支持多值筛选）" json:"actors_json"`    // 演员列表（JSON数组，支持多值筛选）
-	TagsJSON     datatypes.JSON `gorm:"column:tags_json;type:json;comment:标签（JSON数组，支持多值筛选）" json:"tags_json"`          // 标签（JSON数组，支持多值筛选）
-	Status       string         `gorm:"size:255;comment:状态(用于列表是否返回，0:不 1:返回)" json:"status"`                           // 状态（用于列表是否返回，0:不 1:返回）
-	IMDbID       string         `gorm:"column:imdb_id;size:20;comment:IMDB 主键" json:"imdb_id"`                          // IMDb ID
-	Runtime      *int64         `gorm:"comment:时长" json:"runtime"`                                                      // 时长（分钟）
-	Resolution   string         `gorm:"size:20;comment:清晰度" json:"resolution"`                                          // 清晰度（如：1080p、720p、4K）
-	EpisodeCount int64          `gorm:"column:episode_count;comment:集数" json:"episode_count"`                           // 集数
-	IsCompleted  bool           `gorm:"column:is_completed;default:0;comment:是否完结(0:未完结,1:已完结)" json:"is_completed"`    // 是否完结（1:是 0:否）
-	IsUpdate     bool           `gorm:"column:is_update;default:0;comment:是否有更新(0:无更新,1:有更新)" json:"is_update"`         // 是否有更新（1:有更新 0:无更新）
+	ID           int64          `gorm:"primaryKey;autoIncrement:false;comment:视频ID，使用雪花算法生成（非自增主键）" json:"id"`                                                   // 视频ID，主键，使用雪花算法生成（非自增）
+	SourceID     *int64         `gorm:"column:source_id;comment:来源站点的视频ID" json:"source_id"`                                                                     // 视频来源三方ID
+	Source       string         `gorm:"size:255;comment:视频来源(如:douban、xiaoya)" json:"source"`                                                                    // 视频来源三方
+	Title        string         `gorm:"size:255;comment:视频标题" json:"title"`                                                                                      // 视频标题
+	Type         string         `gorm:"size:32;comment:视频类型(movie/tv/tvshow等)" json:"type"`                                                                      // 视频类型（movie/tv/tvshow/anime/variety/doc）
+	CoverURL     string         `gorm:"column:cover_url;type:text;comment:封面图片地址" json:"cover_url"`                                                              // 封面图片URL
+	Description  string         `gorm:"type:text;comment:视频简介" json:"description"`                                                                               // 视频描述，文本类型
+	ReleaseDate  *time.Time     `gorm:"column:release_date;type:date;comment:上映日期（用于排序和范围查询）" json:"release_date"`                                               // 上映日期（用于排序和范围查询）
+	Score        *float64       `gorm:"column:score;type:decimal(3,1);comment:评分（数值类型，用于排序和范围查询）" json:"score"`                                                  // 评分（数值类型，用于排序和范围查询）
+	CountryJSON  datatypes.JSON `gorm:"column:country_json;type:json;comment:国家/地区（JSON数组，支持多值筛选）" json:"country_json"`                                          // 国家/地区（JSON数组，支持多值筛选）
+	DirectorJSON datatypes.JSON `gorm:"column:director_json;type:json;comment:导演（JSON数组，支持多值筛选）" json:"director_json"`                                           // 导演（JSON数组，支持多值筛选）
+	ActorsJSON   datatypes.JSON `gorm:"column:actors_json;type:json;comment:演员列表（JSON数组，支持多值筛选）" json:"actors_json"`                                             // 演员列表（JSON数组，支持多值筛选）
+	TagsJSON     datatypes.JSON `gorm:"column:tags_json;type:json;comment:标签（JSON数组，支持多值筛选）" json:"tags_json"`                                                   // 标签（JSON数组，支持多值筛选）
+	Status       string         `gorm:"size:255;comment:状态(用于列表是否返回，0:不 1:返回)" json:"status"`                                                                    // 状态（用于列表是否返回，0:不 1:返回）
+	IMDbID       string         `gorm:"column:imdb_id;size:20;comment:IMDB 主键" json:"imdb_id"`                                                                   // IMDb ID
+	Runtime      *int64         `gorm:"comment:时长" json:"runtime"`                                                                                               // 时长（分钟）
+	Resolution   string         `gorm:"size:20;comment:清晰度" json:"resolution"`                                                                                   // 清晰度（如：1080p、720p、4K）
+	EpisodeCount int64          `gorm:"column:episode_count;comment:集数" json:"episode_count"`                                                                    // 集数
+	IsCompleted  bool           `gorm:"column:is_completed;default:0;comment:是否完结(0:未完结,1:已完结)" json:"is_completed"`                                             // 是否完结（1:是 0:否）
+	IsUpdate     bool           `gorm:"column:is_update;default:0;comment:是否有更新(0:无更新,1:有更新)" json:"is_update"`                                                  // 是否有更新（1:有更新 0:无更新）
 	ChargeMode   string         `gorm:"column:charge_mode;size:32;not null;default:'free';index;comment:访问档位(free/member_only/pay_required)" json:"charge_mode"` // 整部视频默认访问档位
-	CreatedAt    time.Time      `gorm:"autoCreateTime;comment:创建时间" json:"created_at"`                                  // 创建时间，自动设置
-	UpdatedAt    time.Time      `gorm:"autoUpdateTime;comment:更新时间" json:"updated_at"`                                  // 更新时间，自动更新
+	CreatedAt    time.Time      `gorm:"autoCreateTime;comment:创建时间" json:"created_at"`                                                                           // 创建时间，自动设置
+	UpdatedAt    time.Time      `gorm:"autoUpdateTime;comment:更新时间" json:"updated_at"`                                                                           // 更新时间，自动更新
 }
 
 // Episode 剧集/集数模型
@@ -104,7 +104,7 @@ type Episode struct {
 	PlayURLs        string         `gorm:"column:play_urls;size:255;not null;comment:播放地址" json:"play_urls"`           // 播放地址
 	DurationSeconds int64          `gorm:"column:duration_seconds;comment:时长(秒)" json:"duration_seconds"`              // 时长（秒）
 	SubtitleURLs    datatypes.JSON `gorm:"column:subtitle_urls;type:json;comment:字幕地址列表(JSON格式)" json:"subtitle_urls"` // 字幕文件URL列表（JSON数组），支持多语言
-	ChargeMode      *string        `gorm:"column:charge_mode;size:32;comment:单集访问档位覆盖(空则继承视频)" json:"charge_mode"`  // 单集覆盖档位
+	ChargeMode      *string        `gorm:"column:charge_mode;size:32;comment:单集访问档位覆盖(空则继承视频)" json:"charge_mode"`     // 单集覆盖档位
 	CreatedAt       time.Time      `gorm:"autoCreateTime;comment:创建时间" json:"created_at"`                              // 创建时间，自动设置
 	UpdatedAt       time.Time      `gorm:"autoUpdateTime;comment:更新时间" json:"updated_at"`                              // 更新时间，自动更新
 }
@@ -244,7 +244,7 @@ type MembershipRedeemCode struct {
 	IssuedByAdminName   string     `gorm:"column:issued_by_admin_name;size:100;not null;comment:签发管理员名称快照" json:"issued_by_admin_name"`
 	BoundUserID         *int64     `gorm:"column:bound_user_id;index;comment:兑换用户ID" json:"bound_user_id"`
 	BoundAt             *time.Time `gorm:"column:bound_at;comment:兑换时间" json:"bound_at"`
-	IsBound              bool       `gorm:"column:is_bound;default:0;index;comment:是否已兑换" json:"is_bound"`
+	IsBound             bool       `gorm:"column:is_bound;default:0;index;comment:是否已兑换" json:"is_bound"`
 	Status              string     `gorm:"column:status;size:20;default:'active';index;comment:状态(active/revoked)" json:"status"`
 	Channel             string     `gorm:"column:channel;size:100;comment:渠道备注" json:"channel"`
 	Remark              string     `gorm:"column:remark;type:text;comment:备注" json:"remark"`
@@ -279,23 +279,25 @@ const (
 
 // 管理后台权限点
 const (
-	PermVideoRead     = "video:read"     // 查看视频和剧集
-	PermVideoWrite    = "video:write"    // 修改视频和剧集
-	PermUserRead      = "user:read"      // 查看前台用户
-	PermMemberRead    = "member:read"    // 查看会员
-	PermMemberWrite   = "member:write"   // 管理会员/兑换码
-	PermFeedbackRead  = "feedback:read"  // 查看用户反馈
-	PermFeedbackWrite = "feedback:write" // 处理用户反馈
-	PermLogRead       = "log:read"       // 查看管理员操作日志（仅超级管理员）
-	PermAdminManage   = "admin:manage"   // 管理管理员账号
+	PermVideoRead     = "video:read"      // 查看视频和剧集
+	PermVideoWrite    = "video:write"     // 修改视频和剧集
+	PermUserRead      = "user:read"       // 查看前台用户
+	PermMemberRead    = "member:read"     // 查看会员
+	PermMemberWrite   = "member:write"    // 管理会员/兑换码
+	PermFeedbackRead  = "feedback:read"   // 查看用户反馈
+	PermFeedbackWrite = "feedback:write"  // 处理用户反馈
+	PermPlayRateRead  = "play_rate:read"  // 查看播放封控
+	PermPlayRateWrite = "play_rate:write" // 编辑/删除播放封控
+	PermLogRead       = "log:read"        // 查看管理员操作日志（仅超级管理员）
+	PermAdminManage   = "admin:manage"    // 管理管理员账号
 )
 
 // AdminRolePermissions 角色对应的权限
 var AdminRolePermissions = map[string][]string{
-	AdminRoleSuper:    {PermVideoRead, PermVideoWrite, PermUserRead, PermMemberRead, PermMemberWrite, PermFeedbackRead, PermFeedbackWrite, PermLogRead, PermAdminManage},
-	AdminRoleEditor:   {PermVideoRead, PermVideoWrite, PermUserRead, PermMemberRead, PermFeedbackRead, PermFeedbackWrite},
-	AdminRoleOperator: {PermVideoRead, PermUserRead, PermMemberRead, PermMemberWrite, PermFeedbackRead, PermFeedbackWrite},
-	AdminRoleViewer:   {PermVideoRead, PermMemberRead, PermFeedbackRead},
+	AdminRoleSuper:    {PermVideoRead, PermVideoWrite, PermUserRead, PermMemberRead, PermMemberWrite, PermFeedbackRead, PermFeedbackWrite, PermPlayRateRead, PermPlayRateWrite, PermLogRead, PermAdminManage},
+	AdminRoleEditor:   {PermVideoRead, PermVideoWrite, PermUserRead, PermMemberRead, PermFeedbackRead, PermFeedbackWrite, PermPlayRateRead},
+	AdminRoleOperator: {PermVideoRead, PermUserRead, PermMemberRead, PermMemberWrite, PermFeedbackRead, PermFeedbackWrite, PermPlayRateRead, PermPlayRateWrite},
+	AdminRoleViewer:   {PermVideoRead, PermMemberRead, PermFeedbackRead, PermPlayRateRead},
 }
 
 // AdminRoleNames 角色中文名

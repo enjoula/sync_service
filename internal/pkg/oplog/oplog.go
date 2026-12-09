@@ -23,6 +23,7 @@ const (
 	ObjectEpisode   = "episode"
 	ObjectAccount   = "account"
 	ObjectFeedback  = "feedback"
+	ObjectPlayRate  = "play_rate"
 	ObjectScheduler = "scheduler"
 	ObjectPassword  = "password"
 

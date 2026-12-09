@@ -133,6 +133,17 @@ func SetupRouter() *gin.Engine {
 			feedbackWrite.Use(middleware.RequireAdminPerm(model.PermFeedbackWrite))
 			feedbackWrite.PUT("/feedbacks/:id", feedbackHandler.Update)
 
+			playRateHandler := admin.NewPlayRateHandler()
+			playRateRead := authed.Group("")
+			playRateRead.Use(middleware.RequireAdminPerm(model.PermPlayRateRead))
+			playRateRead.GET("/play-rate/records", playRateHandler.List)
+			playRateRead.GET("/play-rate/record", playRateHandler.Get)
+
+			playRateWrite := authed.Group("")
+			playRateWrite.Use(middleware.RequireAdminPerm(model.PermPlayRateWrite))
+			playRateWrite.PUT("/play-rate/record", playRateHandler.Update)
+			playRateWrite.DELETE("/play-rate/record", playRateHandler.Delete)
+
 			opLogHandler := admin.NewOpLogHandler()
 			opLogRead := authed.Group("")
 			opLogRead.Use(middleware.RequireSuperAdmin()) // 操作日志仅超级管理员可见
