@@ -76,10 +76,13 @@ func SetupRouter() *gin.Engine {
 			authed.PUT("/password", authHandler.ChangePassword)
 
 			schedulerHandler := admin.NewSchedulerHandler()
-			schedulerGroup := authed.Group("")
-			schedulerGroup.Use(middleware.RequireSuperAdmin())
-			schedulerGroup.GET("/scheduler", schedulerHandler.Get)
-			schedulerGroup.PUT("/scheduler", schedulerHandler.Update)
+			settingsHandler := admin.NewMembershipSettingsHandler()
+			superOnly := authed.Group("")
+			superOnly.Use(middleware.RequireSuperAdmin())
+			superOnly.GET("/scheduler", schedulerHandler.Get)
+			superOnly.PUT("/scheduler", schedulerHandler.Update)
+			superOnly.GET("/membership/settings", settingsHandler.Get)
+			superOnly.PUT("/membership/settings", settingsHandler.Update)
 
 			videoHandler := admin.NewVideoHandler()
 			episodeHandler := admin.NewEpisodeHandler()
@@ -106,6 +109,19 @@ func SetupRouter() *gin.Engine {
 			userRead.GET("/users", userHandler.List)
 			userRead.GET("/users/watch-records", userHandler.ListWatchRecords)
 			userRead.GET("/users/logins", userHandler.ListLogins)
+
+			redeemHandler := admin.NewRedeemHandler()
+			superOnly.POST("/membership/redeem-codes", redeemHandler.Generate)
+			superOnly.POST("/membership/redeem-codes/revoke", redeemHandler.Revoke)
+
+			memberRead := authed.Group("")
+			memberRead.Use(middleware.RequireAdminPerm(model.PermMemberRead))
+			memberRead.GET("/membership/plans", redeemHandler.ListPlans)
+			memberRead.GET("/membership/redeem-codes", redeemHandler.List)
+
+			memberWrite := authed.Group("")
+			memberWrite.Use(middleware.RequireAdminPerm(model.PermMemberWrite))
+			memberWrite.POST("/membership/redeem-codes/redeem", redeemHandler.RedeemForUser)
 
 			feedbackHandler := admin.NewFeedbackHandler()
 			feedbackRead := authed.Group("")

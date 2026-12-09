@@ -46,9 +46,11 @@
           />
           <OperationLogManagement v-else-if="activeMenu === 'oplog'" />
           <AdminManagement v-else-if="activeMenu === 'admin'" />
-          <div v-else-if="activeMenu === 'member'" class="placeholder">
-            <el-empty description="会员管理开发中" />
-          </div>
+          <MembershipManagement
+            v-else-if="activeMenu === 'member'"
+            :can-write="can('member:write')"
+            :is-super="isSuper"
+          />
         </el-main>
       </el-container>
     </el-container>
@@ -79,16 +81,17 @@ import UserManagement from './views/UserManagement.vue'
 import FeedbackManagement from './views/FeedbackManagement.vue'
 import OperationLogManagement from './views/OperationLogManagement.vue'
 import AdminManagement from './views/AdminManagement.vue'
+import MembershipManagement from './views/MembershipManagement.vue'
 import Login from './views/Login.vue'
 import { VideoCamera, User, ChatDotRound, Document, Star, Setting } from '@element-plus/icons-vue'
 import { clearSession, getProfile, getToken, hasPerm, setSession } from './auth'
 
 const menus = [
   { index: 'video', label: '视频管理', perm: 'video:read', icon: VideoCamera },
+  { index: 'member', label: '会员管理', perm: 'member:read', icon: Star },
   { index: 'user', label: '用户管理', perm: 'user:read', icon: User },
   { index: 'feedback', label: '用户反馈', perm: 'feedback:read', icon: ChatDotRound },
   { index: 'oplog', label: '操作日志', perm: 'log:read', icon: Document },
-  { index: 'member', label: '会员管理', perm: 'member:read', icon: Star },
   { index: 'admin', label: '管理员', perm: 'admin:manage', icon: Setting }
 ]
 

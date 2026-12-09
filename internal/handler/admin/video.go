@@ -83,6 +83,7 @@ type VideoListRequest struct {
 	Page             int    `form:"page" binding:"min=1"`
 	PageSize         int    `form:"page_size" binding:"min=1,max=100"`
 	Title            string `form:"title"`
+	Tags             string `form:"tags"`
 	Type             string `form:"type"`
 	Status           string `form:"status"`
 	ReleaseDateStart string `form:"release_date_start"`
@@ -112,6 +113,7 @@ type VideoResponse struct {
 	EpisodeCount int64       `json:"episode_count"`
 	IsCompleted  bool        `json:"is_completed"`
 	IsUpdate     bool        `json:"is_update"`
+	ChargeMode   string      `json:"charge_mode"`
 	CreatedAt    string      `json:"created_at"`
 	UpdatedAt    string      `json:"updated_at"`
 }
@@ -170,7 +172,7 @@ func (h *VideoHandler) List(c *gin.Context) {
 	}
 
 	// 获取视频列表（带分页、排序和筛选）
-	videos, total, err := h.videoRepo.FindVideosWithPagination(req.PageSize, offset, req.Title, parseTypeQuery(req.Type), parseTypeQuery(req.Status), releaseStart, releaseEnd, isCompleted, isUpdate)
+	videos, total, err := h.videoRepo.FindVideosWithPagination(req.PageSize, offset, req.Title, req.Tags, parseTypeQuery(req.Type), parseTypeQuery(req.Status), releaseStart, releaseEnd, isCompleted, isUpdate)
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, "获取视频列表失败")
 		return
@@ -193,6 +195,7 @@ func (h *VideoHandler) List(c *gin.Context) {
 			EpisodeCount: video.EpisodeCount,
 			IsCompleted:  video.IsCompleted,
 			IsUpdate:     video.IsUpdate,
+			ChargeMode:   model.ResolveChargeMode(video.ChargeMode, nil),
 			CreatedAt:    video.CreatedAt.Format("2006-01-02 15:04:05"),
 			UpdatedAt:    video.UpdatedAt.Format("2006-01-02 15:04:05"),
 			Score:        video.Score,
@@ -246,6 +249,7 @@ func (h *VideoHandler) Get(c *gin.Context) {
 		EpisodeCount: video.EpisodeCount,
 		IsCompleted:  video.IsCompleted,
 		IsUpdate:     video.IsUpdate,
+		ChargeMode:   model.ResolveChargeMode(video.ChargeMode, nil),
 		CreatedAt:    video.CreatedAt.Format("2006-01-02 15:04:05"),
 		UpdatedAt:    video.UpdatedAt.Format("2006-01-02 15:04:05"),
 		Score:        video.Score,
@@ -408,6 +412,20 @@ type UpdateRequest struct {
 	EpisodeCount int64    `json:"episode_count"`
 	IsCompleted  bool     `json:"is_completed"`
 	IsUpdate     bool     `json:"is_update"`
+	ChargeMode   string   `json:"charge_mode"`
+}
+
+func normalizeChargeMode(raw string) (string, bool) {
+	mode := strings.TrimSpace(raw)
+	if mode == "" {
+		return model.ChargeModeFree, true
+	}
+	switch mode {
+	case model.ChargeModeFree, model.ChargeModeMemberOnly, model.ChargeModePayRequired:
+		return mode, true
+	default:
+		return "", false
+	}
 }
 
 // Update 更新视频
@@ -446,6 +464,12 @@ func (h *VideoHandler) Update(c *gin.Context) {
 	existingVideo.EpisodeCount = req.EpisodeCount
 	existingVideo.IsCompleted = req.IsCompleted
 	existingVideo.IsUpdate = req.IsUpdate
+	chargeMode, ok := normalizeChargeMode(req.ChargeMode)
+	if !ok {
+		response.Error(c, http.StatusBadRequest, "访问档位无效")
+		return
+	}
+	existingVideo.ChargeMode = chargeMode
 
 	// 处理日期
 	if req.ReleaseDate != nil {
@@ -546,6 +570,7 @@ func videoSnapshot(video *model.Video) gin.H {
 		"episode_count": video.EpisodeCount,
 		"is_completed":  video.IsCompleted,
 		"is_update":     video.IsUpdate,
+		"charge_mode":   model.ResolveChargeMode(video.ChargeMode, nil),
 		"score":         video.Score,
 	}
 	if video.ReleaseDate != nil {

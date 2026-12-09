@@ -8,6 +8,7 @@ import (
 	"video-service/internal/model"
 	"video-service/pkg/infrastructure/database"
 
+	"gorm.io/datatypes"
 	"gorm.io/gorm"
 )
 
@@ -69,7 +70,7 @@ type VideoRepository interface {
 	FindAllVideos() ([]*model.Video, error)
 
 	// FindVideosWithPagination 查找视频列表（带分页、排序和筛选）
-	FindVideosWithPagination(limit, offset int, title string, videoTypes, statuses []string, releaseStart, releaseEnd *time.Time, isCompleted *bool, isUpdate *bool) ([]*model.Video, int64, error)
+	FindVideosWithPagination(limit, offset int, title, tags string, videoTypes, statuses []string, releaseStart, releaseEnd *time.Time, isCompleted *bool, isUpdate *bool) ([]*model.Video, int64, error)
 
 	// FindVideosByStatusNotEqual 查找 status 不等于指定值的视频（返回 id、type、title）
 	FindVideosByStatusNotEqual(status string) ([]*model.Video, error)
@@ -188,11 +189,14 @@ func (r *videoRepository) Create(video *model.Video) error {
 }
 
 // CreateBasic 只写入有值的基础字段，以及雪花主键和创建/更新时间。
-// 空封面等未填项不写入，留给数据库默认值。
+// 空封面等未填项不写入，留给数据库 NULL 默认值。
 func (r *videoRepository) CreateBasic(video *model.Video) error {
 	fields := []string{"ID", "SourceID", "Source", "Title", "Type", "CreatedAt", "UpdatedAt"}
 	if strings.TrimSpace(video.CoverURL) != "" {
 		fields = append(fields, "CoverURL")
+	}
+	if video.Score != nil {
+		fields = append(fields, "Score")
 	}
 	return database.DB.Select(fields).Create(video).Error
 }
@@ -202,21 +206,46 @@ func (r *videoRepository) Update(video *model.Video) error {
 	return database.DB.Save(video).Error
 }
 
+// nullIfBlank 空字符串写入数据库时转为 NULL。
+func nullIfBlank(s string) interface{} {
+	if strings.TrimSpace(s) == "" {
+		return nil
+	}
+	return s
+}
+
+// nullIfEmptyJSON 空 JSON 写入数据库时转为 NULL。
+func nullIfEmptyJSON(j datatypes.JSON) interface{} {
+	if len(j) == 0 {
+		return nil
+	}
+	trimmed := strings.TrimSpace(string(j))
+	if trimmed == "" || trimmed == "null" {
+		return nil
+	}
+	return j
+}
+
 // UpdateDetails 更新视频详情字段（只更新指定的详情字段，不会覆盖其他字段）
 func (r *videoRepository) UpdateDetails(video *model.Video) error {
 	// 使用 Select 配合 UpdateColumns 来更新指定字段
 	// UpdateColumns 会更新所有字段（包括零值），Select 确保只更新指定的字段
+	// 无值字段写 NULL，避免把库里的 NULL 覆盖成空字符串或 0
+	episodeCount := interface{}(video.EpisodeCount)
+	if video.EpisodeCount == 0 && video.Type != "movie" {
+		episodeCount = nil
+	}
 	updates := map[string]interface{}{
-		"description":   video.Description,
+		"description":   nullIfBlank(video.Description),
 		"release_date":  video.ReleaseDate,
-		"country_json":  video.CountryJSON,
-		"director_json": video.DirectorJSON,
-		"actors_json":   video.ActorsJSON,
-		"tags_json":     video.TagsJSON,
-		"imdb_id":       video.IMDbID,
+		"country_json":  nullIfEmptyJSON(video.CountryJSON),
+		"director_json": nullIfEmptyJSON(video.DirectorJSON),
+		"actors_json":   nullIfEmptyJSON(video.ActorsJSON),
+		"tags_json":     nullIfEmptyJSON(video.TagsJSON),
+		"imdb_id":       nullIfBlank(video.IMDbID),
 		"runtime":       video.Runtime,
 		"score":         video.Score,
-		"episode_count": video.EpisodeCount,
+		"episode_count": episodeCount,
 		"updated_at":    video.UpdatedAt,
 	}
 
@@ -301,7 +330,7 @@ func applyStatusFilter(query *gorm.DB, statuses []string) *gorm.DB {
 }
 
 // FindVideosWithPagination 查找视频列表（带分页、排序和筛选）
-func (r *videoRepository) FindVideosWithPagination(limit, offset int, title string, videoTypes, statuses []string, releaseStart, releaseEnd *time.Time, isCompleted *bool, isUpdate *bool) ([]*model.Video, int64, error) {
+func (r *videoRepository) FindVideosWithPagination(limit, offset int, title, tags string, videoTypes, statuses []string, releaseStart, releaseEnd *time.Time, isCompleted *bool, isUpdate *bool) ([]*model.Video, int64, error) {
 	var videos []*model.Video
 	var total int64
 
@@ -311,6 +340,11 @@ func (r *videoRepository) FindVideosWithPagination(limit, offset int, title stri
 	// 应用筛选条件
 	if title != "" {
 		query = query.Where("title LIKE ?", "%"+title+"%")
+	}
+
+	// 标签模糊匹配 tags_json JSON 数组，例如 ["剧情","犯罪"]
+	if tag := strings.TrimSpace(tags); tag != "" {
+		query = query.Where("tags_json IS NOT NULL AND JSON_SEARCH(tags_json, 'one', ?) IS NOT NULL", "%"+tag+"%")
 	}
 
 	if len(videoTypes) > 0 {

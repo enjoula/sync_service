@@ -60,13 +60,31 @@ func InitMySQL() {
 	zap.L().Info("mysql connected")
 
 	// 仅对新增表做 AutoMigrate，其余表仍通过 migrations 手工维护
-	if err := DB.AutoMigrate(&model.AdminOperationLog{}, &model.UserMessage{}); err != nil {
+	if err := DB.AutoMigrate(&model.AdminOperationLog{}, &model.UserMessage{}, &model.MembershipRedeemCode{}, &model.SystemSetting{}); err != nil {
 		zap.L().Warn("新增表自动迁移失败", zap.Error(err))
 	}
 
 	// 注意：其余表结构需要通过执行 migrations 文件手动初始化
 	// 管理员表已存在时，补齐内置超级管理员（已有同名账号则跳过）
 	ensureDefaultAdmin()
+	ensureMembershipSetting()
+}
+
+func ensureMembershipSetting() {
+	if DB == nil {
+		return
+	}
+	var n int64
+	if err := DB.Model(&model.SystemSetting{}).Where("setting_key = ?", model.SettingKeyMembershipEnabled).Count(&n).Error; err != nil {
+		return
+	}
+	if n > 0 {
+		return
+	}
+	_ = DB.Create(&model.SystemSetting{
+		Key:   model.SettingKeyMembershipEnabled,
+		Value: "1",
+	}).Error
 }
 
 // 与 migrations/add_admins.sql 中的密码哈希保持一致

@@ -3,9 +3,6 @@
     <!-- 搜索和筛选区域 -->
     <el-card class="search-card" shadow="hover">
       <el-form :inline="true" :model="searchForm" class="search-form" size="small">
-        <el-form-item label="标题">
-          <el-input v-model="searchForm.title" placeholder="请输入视频标题" style="width: 200px" />
-        </el-form-item>
         <el-form-item label="类型">
           <el-select
             v-model="searchForm.type"
@@ -14,7 +11,7 @@
             collapse-tags-tooltip
             clearable
             placeholder="请选择视频类型"
-            style="width: 180px"
+            style="width: 140px"
           >
             <el-option label="电影" value="movie" />
             <el-option label="电视剧" value="tv" />
@@ -23,7 +20,10 @@
             <el-option label="纪录片" value="doc" />
           </el-select>
         </el-form-item>
-        <el-form-item label="上映年月">
+        <el-form-item label="标题">
+          <el-input v-model="searchForm.title" placeholder="请输入视频标题" style="width: 200px" clearable />
+        </el-form-item>
+        <el-form-item label="上映时间">
           <div class="release-year-range">
             <el-date-picker
               v-model="searchForm.release_month_start"
@@ -44,6 +44,9 @@
             />
           </div>
         </el-form-item>
+        <el-form-item label="标签">
+          <el-input v-model="searchForm.tags" placeholder="输入标签" style="width: 96px" clearable />
+        </el-form-item>
         <el-form-item label="状态">
           <el-select
             v-model="searchForm.status"
@@ -51,8 +54,8 @@
             collapse-tags
             collapse-tags-tooltip
             clearable
-            placeholder="请选择状态"
-            style="width: 160px"
+            placeholder="下拉选择"
+            style="width: 96px"
           >
             <el-option label="上架" value="1" />
             <el-option label="下架" value="0" />
@@ -157,6 +160,13 @@
             </el-tag>
           </template>
         </el-table-column>
+        <el-table-column prop="charge_mode" label="访问档" :width="videoColWidth('charge_mode', 96)" align="center">
+          <template #default="scope">
+            <el-tag size="small" :type="chargeModeTagType(scope.row.charge_mode)" effect="plain">
+              {{ chargeModeText(scope.row.charge_mode) }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column prop="episode_count" label="剧集数" :width="videoColWidth('episode_count', 56)" align="center" />
         <el-table-column prop="is_completed" label="是否完结" :width="videoColWidth('is_completed', 80)">
           <template #default="scope">
@@ -222,6 +232,13 @@
           <el-table-column prop="id" label="ID" :width="episodeColWidth('id', 80)" />
           <el-table-column prop="episode_number" label="集数" :width="episodeColWidth('episode_number', 80)" />
           <el-table-column prop="name" label="名称" :width="episodeColWidth('name')" min-width="160" show-overflow-tooltip />
+          <el-table-column prop="charge_mode" label="访问档" :width="episodeColWidth('charge_mode', 100)" align="center">
+            <template #default="scope">
+              <el-tag size="small" :type="chargeModeTagType(scope.row.charge_mode || selectedVideo?.charge_mode)" effect="plain">
+                {{ scope.row.charge_mode ? chargeModeText(scope.row.charge_mode) : `继承(${chargeModeText(selectedVideo?.charge_mode)})` }}
+              </el-tag>
+            </template>
+          </el-table-column>
           <el-table-column prop="channel" label="渠道" :width="episodeColWidth('channel')" min-width="120" show-overflow-tooltip />
           <el-table-column prop="play_urls" label="播放地址" :width="episodeColWidth('play_urls')" min-width="280" show-overflow-tooltip />
           <el-table-column prop="duration_seconds" label="时长(秒)" :width="episodeColWidth('duration_seconds', 100)" />
@@ -429,6 +446,15 @@
           </el-col>
         </el-row>
 
+        <el-form-item label="访问档位" prop="charge_mode">
+          <el-select v-model="videoForm.charge_mode" style="width: 280px">
+            <el-option label="免费 free" value="free" />
+            <el-option label="会员内容 member_only" value="member_only" />
+            <el-option label="单点付费 pay_required" value="pay_required" />
+          </el-select>
+          <span class="form-hint">整部默认档；剧集可单独覆盖</span>
+        </el-form-item>
+
         <!-- 封面/简介占用较高，保持单列 -->
         <el-form-item label="封面URL" prop="cover_url">
           <el-input v-model="videoForm.cover_url" placeholder="封面图片地址" />
@@ -560,6 +586,14 @@
         <el-form-item label="集数" prop="episode_number">
           <el-input-number v-model="episodeForm.episode_number" :min="0" />
         </el-form-item>
+        <el-form-item label="访问档位">
+          <el-select v-model="episodeForm.charge_mode" clearable placeholder="空=继承视频档位" style="width: 100%">
+            <el-option label="继承视频档位" value="" />
+            <el-option label="免费 free" value="free" />
+            <el-option label="会员内容 member_only" value="member_only" />
+            <el-option label="单点付费 pay_required" value="pay_required" />
+          </el-select>
+        </el-form-item>
         <el-form-item label="播放地址" prop="play_urls">
           <el-input v-model="episodeForm.play_urls" placeholder="请输入播放地址" />
         </el-form-item>
@@ -601,6 +635,7 @@ defineProps({
 // 搜索表单
 const searchForm = reactive({
   title: '',
+  tags: '',
   type: [],
   release_month_start: null,
   release_month_end: null,
@@ -672,6 +707,7 @@ const videoForm = reactive({
   episode_count: 0,
   is_completed: false,
   is_update: false,
+  charge_mode: 'free',
   created_at: '',
   updated_at: '',
   country_json: [],
@@ -718,7 +754,8 @@ const episodeForm = reactive({
   episode_number: 1,
   name: '',
   play_urls: '',
-  duration_seconds: 0
+  duration_seconds: 0,
+  charge_mode: ''
 })
 const episodeFormRef = ref(null)
 const episodeFormRules = {
@@ -796,6 +833,7 @@ const getVideoList = async () => {
         page: pagination.currentPage,
         page_size: pagination.pageSize,
         title: searchForm.title,
+        tags: searchForm.tags,
         type: searchForm.type.join(','),
         status: searchForm.status.join(','),
         ...releaseDateQuery(),
@@ -819,6 +857,7 @@ const searchVideos = () => {
 // 重置搜索
 const resetSearch = () => {
   searchForm.title = ''
+  searchForm.tags = ''
   searchForm.type = []
   searchForm.release_month_start = null
   searchForm.release_month_end = null
@@ -893,6 +932,7 @@ const resetVideoForm = () => {
   videoForm.episode_count = 0
   videoForm.is_completed = false
   videoForm.is_update = false
+  videoForm.charge_mode = 'free'
   videoForm.created_at = ''
   videoForm.updated_at = ''
   videoForm.country_json = []
@@ -920,6 +960,7 @@ const openVideoForm = (video = null) => {
     videoForm.episode_count = video.episode_count != null ? Number(video.episode_count) : 0
     videoForm.is_completed = !!video.is_completed
     videoForm.is_update = !!video.is_update
+    videoForm.charge_mode = video.charge_mode || 'free'
     videoForm.created_at = video.created_at ?? ''
     videoForm.updated_at = video.updated_at ?? ''
     videoForm.country_json = jsonFieldToTags(video.country_json)
@@ -959,7 +1000,8 @@ const saveVideo = async () => {
         runtime: videoForm.runtime != null ? Number(videoForm.runtime) : null,
         episode_count: Number(videoForm.episode_count) || 0,
         is_completed: !!videoForm.is_completed,
-        is_update: !!videoForm.is_update
+        is_update: !!videoForm.is_update,
+        charge_mode: videoForm.charge_mode || 'free'
       })
       if (response.data?.code !== 0) {
         ElMessage.error(response.data?.message || '保存失败')
@@ -1014,6 +1056,7 @@ const openEpisodeForm = (episode = null) => {
     episodeForm.name = videoTitle || episode.name || ''
     episodeForm.play_urls = episode.play_urls || ''
     episodeForm.duration_seconds = Number(episode.duration_seconds) || 0
+    episodeForm.charge_mode = episode.charge_mode || ''
   } else {
     episodeForm.id = ''
     episodeForm.channel = DEFAULT_EPISODE_CHANNEL
@@ -1021,6 +1064,7 @@ const openEpisodeForm = (episode = null) => {
     episodeForm.name = videoTitle
     episodeForm.play_urls = ''
     episodeForm.duration_seconds = 0
+    episodeForm.charge_mode = ''
   }
   episodeFormVisible.value = true
 }
@@ -1047,12 +1091,14 @@ const saveEpisode = async () => {
       return
     }
 
+    const chargeMode = (episodeForm.charge_mode || '').trim()
     if (episodeForm.id) {
       const payload = {
         channel,
         episode_number: episodeNumber,
         play_urls: playURLs,
-        name
+        name,
+        charge_mode: chargeMode || null
       }
       if (durationSeconds > 0) payload.duration_seconds = durationSeconds
       await axios.put(`/admin/episodes/${episodeForm.id}`, payload)
@@ -1065,6 +1111,7 @@ const saveEpisode = async () => {
         play_urls: playURLs,
         name
       }
+      if (chargeMode) payload.charge_mode = chargeMode
       if (durationSeconds > 0) payload.duration_seconds = durationSeconds
       const response = await axios.post('/admin/episodes', payload)
       if (response.data?.code !== 0 && response.data?.code !== 200) {
@@ -1136,6 +1183,18 @@ const statusTagType = (status) => {
   return 'warning'
 }
 
+const chargeModeText = (mode) => {
+  if (mode === 'member_only') return '会员'
+  if (mode === 'pay_required') return '付费'
+  return '免费'
+}
+
+const chargeModeTagType = (mode) => {
+  if (mode === 'member_only') return 'warning'
+  if (mode === 'pay_required') return 'danger'
+  return 'success'
+}
+
 const getTypeTagType = (type) => {
   const typeMap = {
     movie: 'primary',
@@ -1166,6 +1225,12 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.form-hint {
+  margin-left: 12px;
+  color: #8e9aaf;
+  font-size: 12px;
+}
+
 .video-management {
   flex: 1;
   min-width: 0;

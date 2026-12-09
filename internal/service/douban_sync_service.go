@@ -334,20 +334,23 @@ func (s *DoubanSyncService) fetchAndSaveList(url, referer, defaultType, fixedTyp
 			videoType = item.Type
 		}
 
-		// 创建新视频记录，去除标题中的所有空格
+		// 创建新视频记录，去除标题中的所有空格。
+		// 只用 CreateBasic 写入有值字段，其余未填项落库为 NULL（避免空字符串/0）。
+		now := time.Now()
 		score := item.Rating.Value
 		video := &model.Video{
-			ID:       utils.GenerateUserID(), // 使用雪花算法生成ID
-			SourceID: &sourceID,
-			Source:   "douban",
-			Title:    strings.ReplaceAll(item.Title, " ", ""),
-			Type:     videoType,
-			CoverURL: item.Pic.Normal,
-			Score:    &score,
-			// CreatedAt 和 UpdatedAt 使用 GORM 的 autoCreateTime 和 autoUpdateTime 自动处理
+			ID:        utils.GenerateUserID(), // 使用雪花算法生成ID
+			SourceID:  &sourceID,
+			Source:    "douban",
+			Title:     strings.ReplaceAll(item.Title, " ", ""),
+			Type:      videoType,
+			CoverURL:  item.Pic.Normal,
+			Score:     &score,
+			CreatedAt: now,
+			UpdatedAt: now,
 		}
 
-		if err := s.videoRepo.Create(video); err != nil {
+		if err := s.videoRepo.CreateBasic(video); err != nil {
 			zap.L().Error("保存视频失败", zap.Error(err), zap.String("title", item.Title))
 			continue
 		}

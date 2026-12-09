@@ -3,6 +3,7 @@
 package model
 
 import (
+	"strings"
 	"time"
 
 	"gorm.io/datatypes"
@@ -86,6 +87,7 @@ type Video struct {
 	EpisodeCount int64          `gorm:"column:episode_count;comment:集数" json:"episode_count"`                           // 集数
 	IsCompleted  bool           `gorm:"column:is_completed;default:0;comment:是否完结(0:未完结,1:已完结)" json:"is_completed"`    // 是否完结（1:是 0:否）
 	IsUpdate     bool           `gorm:"column:is_update;default:0;comment:是否有更新(0:无更新,1:有更新)" json:"is_update"`         // 是否有更新（1:有更新 0:无更新）
+	ChargeMode   string         `gorm:"column:charge_mode;size:32;not null;default:'free';index;comment:访问档位(free/member_only/pay_required)" json:"charge_mode"` // 整部视频默认访问档位
 	CreatedAt    time.Time      `gorm:"autoCreateTime;comment:创建时间" json:"created_at"`                                  // 创建时间，自动设置
 	UpdatedAt    time.Time      `gorm:"autoUpdateTime;comment:更新时间" json:"updated_at"`                                  // 更新时间，自动更新
 }
@@ -102,6 +104,7 @@ type Episode struct {
 	PlayURLs        string         `gorm:"column:play_urls;size:255;not null;comment:播放地址" json:"play_urls"`           // 播放地址
 	DurationSeconds int64          `gorm:"column:duration_seconds;comment:时长(秒)" json:"duration_seconds"`              // 时长（秒）
 	SubtitleURLs    datatypes.JSON `gorm:"column:subtitle_urls;type:json;comment:字幕地址列表(JSON格式)" json:"subtitle_urls"` // 字幕文件URL列表（JSON数组），支持多语言
+	ChargeMode      *string        `gorm:"column:charge_mode;size:32;comment:单集访问档位覆盖(空则继承视频)" json:"charge_mode"`  // 单集覆盖档位
 	CreatedAt       time.Time      `gorm:"autoCreateTime;comment:创建时间" json:"created_at"`                              // 创建时间，自动设置
 	UpdatedAt       time.Time      `gorm:"autoUpdateTime;comment:更新时间" json:"updated_at"`                              // 更新时间，自动更新
 }
@@ -216,6 +219,56 @@ type MembershipOrder struct {
 	UpdatedAt     time.Time  `gorm:"autoUpdateTime;comment:更新时间" json:"updated_at"`                                      // 更新时间
 }
 
+// 内容访问档位
+const (
+	ChargeModeFree        = "free"
+	ChargeModeMemberOnly  = "member_only"
+	ChargeModePayRequired = "pay_required"
+)
+
+// 会员兑换码状态
+const (
+	RedeemCodeStatusActive  = "active"
+	RedeemCodeStatusRevoked = "revoked"
+)
+
+// MembershipRedeemCode 会员兑换码（每码一行）
+type MembershipRedeemCode struct {
+	ID                  int64      `gorm:"primaryKey;autoIncrement;comment:主键" json:"id"`
+	Code                string     `gorm:"column:code;size:64;uniqueIndex;not null;comment:兑换码明文" json:"code"`
+	PlanID              int64      `gorm:"column:plan_id;index;not null;comment:套餐ID" json:"plan_id"`
+	PlanCode            string     `gorm:"column:plan_code;size:50;not null;comment:套餐代码快照" json:"plan_code"`
+	DurationDays        int        `gorm:"column:duration_days;not null;comment:发放天数快照" json:"duration_days"`
+	RedeemDeadline      time.Time  `gorm:"column:redeem_deadline;index;not null;comment:兑换截止时间" json:"redeem_deadline"`
+	IssuedByAdminID     int64      `gorm:"column:issued_by_admin_id;index;not null;comment:签发管理员ID" json:"issued_by_admin_id"`
+	IssuedByAdminName   string     `gorm:"column:issued_by_admin_name;size:100;not null;comment:签发管理员名称快照" json:"issued_by_admin_name"`
+	BoundUserID         *int64     `gorm:"column:bound_user_id;index;comment:兑换用户ID" json:"bound_user_id"`
+	BoundAt             *time.Time `gorm:"column:bound_at;comment:兑换时间" json:"bound_at"`
+	IsBound              bool       `gorm:"column:is_bound;default:0;index;comment:是否已兑换" json:"is_bound"`
+	Status              string     `gorm:"column:status;size:20;default:'active';index;comment:状态(active/revoked)" json:"status"`
+	Channel             string     `gorm:"column:channel;size:100;comment:渠道备注" json:"channel"`
+	Remark              string     `gorm:"column:remark;type:text;comment:备注" json:"remark"`
+	MembershipStartTime *time.Time `gorm:"column:membership_start_time;comment:发放会员开始时间快照" json:"membership_start_time"`
+	MembershipEndTime   *time.Time `gorm:"column:membership_end_time;comment:发放会员结束时间快照" json:"membership_end_time"`
+	CreatedAt           time.Time  `gorm:"autoCreateTime;comment:生成时间" json:"created_at"`
+	UpdatedAt           time.Time  `gorm:"autoUpdateTime;comment:更新时间" json:"updated_at"`
+}
+
+// ResolveChargeMode 解析有效访问档位：单集覆盖 > 视频默认 > free
+func ResolveChargeMode(videoChargeMode string, episodeChargeMode *string) string {
+	if episodeChargeMode != nil {
+		mode := strings.TrimSpace(*episodeChargeMode)
+		if mode != "" {
+			return mode
+		}
+	}
+	mode := strings.TrimSpace(videoChargeMode)
+	if mode == "" {
+		return ChargeModeFree
+	}
+	return mode
+}
+
 // 管理员角色。管理后台账号与前台 users 分离，权限由 role 决定。
 const (
 	AdminRoleSuper    = "super"    // 超级管理员
@@ -230,6 +283,7 @@ const (
 	PermVideoWrite    = "video:write"    // 修改视频和剧集
 	PermUserRead      = "user:read"      // 查看前台用户
 	PermMemberRead    = "member:read"    // 查看会员
+	PermMemberWrite   = "member:write"   // 管理会员/兑换码
 	PermFeedbackRead  = "feedback:read"  // 查看用户反馈
 	PermFeedbackWrite = "feedback:write" // 处理用户反馈
 	PermLogRead       = "log:read"       // 查看管理员操作日志（仅超级管理员）
@@ -238,10 +292,10 @@ const (
 
 // AdminRolePermissions 角色对应的权限
 var AdminRolePermissions = map[string][]string{
-	AdminRoleSuper:    {PermVideoRead, PermVideoWrite, PermUserRead, PermMemberRead, PermFeedbackRead, PermFeedbackWrite, PermLogRead, PermAdminManage},
+	AdminRoleSuper:    {PermVideoRead, PermVideoWrite, PermUserRead, PermMemberRead, PermMemberWrite, PermFeedbackRead, PermFeedbackWrite, PermLogRead, PermAdminManage},
 	AdminRoleEditor:   {PermVideoRead, PermVideoWrite, PermUserRead, PermMemberRead, PermFeedbackRead, PermFeedbackWrite},
-	AdminRoleOperator: {PermVideoRead, PermUserRead, PermMemberRead, PermFeedbackRead, PermFeedbackWrite},
-	AdminRoleViewer:   {PermVideoRead, PermFeedbackRead},
+	AdminRoleOperator: {PermVideoRead, PermUserRead, PermMemberRead, PermMemberWrite, PermFeedbackRead, PermFeedbackWrite},
+	AdminRoleViewer:   {PermVideoRead, PermMemberRead, PermFeedbackRead},
 }
 
 // AdminRoleNames 角色中文名
@@ -443,4 +497,22 @@ type AdminOperationLog struct {
 // TableName 指定管理员操作日志表名
 func (AdminOperationLog) TableName() string {
 	return "admin_operation_logs"
+}
+
+// 系统配置键
+const (
+	SettingKeyMembershipEnabled = "membership_enabled" // 会员功能总开关：1开 0关
+)
+
+// SystemSetting 系统配置（键值）
+type SystemSetting struct {
+	ID        int64     `gorm:"primaryKey;autoIncrement;comment:主键" json:"id"`
+	Key       string    `gorm:"column:setting_key;size:64;uniqueIndex;not null;comment:配置键" json:"setting_key"`
+	Value     string    `gorm:"column:setting_value;size:512;not null;comment:配置值" json:"setting_value"`
+	UpdatedAt time.Time `gorm:"autoUpdateTime;comment:更新时间" json:"updated_at"`
+	CreatedAt time.Time `gorm:"autoCreateTime;comment:创建时间" json:"created_at"`
+}
+
+func (SystemSetting) TableName() string {
+	return "system_settings"
 }

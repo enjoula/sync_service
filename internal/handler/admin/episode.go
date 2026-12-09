@@ -44,6 +44,7 @@ type EpisodeResponse struct {
 	PlayURLs        string      `json:"play_urls"`
 	DurationSeconds int64       `json:"duration_seconds"`
 	SubtitleURLs    interface{} `json:"subtitle_urls"`
+	ChargeMode      *string     `json:"charge_mode"`
 	CreatedAt       string      `json:"created_at"`
 	UpdatedAt       string      `json:"updated_at"`
 }
@@ -58,6 +59,7 @@ func toEpisodeResponse(episode *model.Episode) EpisodeResponse {
 		Name:            episode.Name,
 		PlayURLs:        utils.MaskPlayURL(episode.PlayURLs),
 		DurationSeconds: episode.DurationSeconds,
+		ChargeMode:      episode.ChargeMode,
 		CreatedAt:       episode.CreatedAt.Format("2006-01-02 15:04:05"),
 		UpdatedAt:       episode.UpdatedAt.Format("2006-01-02 15:04:05"),
 	}
@@ -76,6 +78,24 @@ func episodeSnapshot(episode *model.Episode) gin.H {
 		"name":             episode.Name,
 		"play_urls":        utils.MaskPlayURL(episode.PlayURLs),
 		"duration_seconds": episode.DurationSeconds,
+		"charge_mode":      episode.ChargeMode,
+	}
+}
+
+func normalizeEpisodeChargeMode(raw *string) (*string, bool) {
+	if raw == nil {
+		return nil, true
+	}
+	mode := strings.TrimSpace(*raw)
+	if mode == "" {
+		return nil, true
+	}
+	switch mode {
+	case model.ChargeModeFree, model.ChargeModeMemberOnly, model.ChargeModePayRequired:
+		v := mode
+		return &v, true
+	default:
+		return nil, false
 	}
 }
 
@@ -131,6 +151,7 @@ type CreateEpisodeRequest struct {
 	PlayURLs        string      `json:"play_urls" binding:"required"`
 	DurationSeconds int64       `json:"duration_seconds"`
 	SubtitleURLs    string      `json:"subtitle_urls"`
+	ChargeMode      *string     `json:"charge_mode"`
 }
 
 func parseFlexibleInt64(v interface{}) (int64, error) {
@@ -187,6 +208,12 @@ func (h *EpisodeHandler) Create(c *gin.Context) {
 		name = video.Title
 	}
 
+	chargeMode, ok := normalizeEpisodeChargeMode(req.ChargeMode)
+	if !ok {
+		response.Error(c, http.StatusBadRequest, "访问档位无效")
+		return
+	}
+
 	episode := &model.Episode{
 		Channel:         channel,
 		ChannelID:       req.ChannelID,
@@ -195,6 +222,7 @@ func (h *EpisodeHandler) Create(c *gin.Context) {
 		Name:            name,
 		PlayURLs:        strings.TrimSpace(req.PlayURLs),
 		DurationSeconds: req.DurationSeconds,
+		ChargeMode:      chargeMode,
 	}
 
 	if err := h.episodeRepo.Create(episode); err != nil {
@@ -223,13 +251,14 @@ func (h *EpisodeHandler) Create(c *gin.Context) {
 
 // UpdateRequest 更新剧集请求
 type UpdateEpisodeRequest struct {
-	Channel         string `json:"channel"`
-	ChannelID       int64  `json:"channel_id"`
-	EpisodeNumber   *int64 `json:"episode_number"`
-	Name            string `json:"name"`
-	PlayURLs        string `json:"play_urls" binding:"required"`
-	DurationSeconds int64  `json:"duration_seconds"`
-	SubtitleURLs    string `json:"subtitle_urls"`
+	Channel         string  `json:"channel"`
+	ChannelID       int64   `json:"channel_id"`
+	EpisodeNumber   *int64  `json:"episode_number"`
+	Name            string  `json:"name"`
+	PlayURLs        string  `json:"play_urls" binding:"required"`
+	DurationSeconds int64   `json:"duration_seconds"`
+	SubtitleURLs    string  `json:"subtitle_urls"`
+	ChargeMode      *string `json:"charge_mode"`
 }
 
 // Update 更新剧集
@@ -277,12 +306,19 @@ func (h *EpisodeHandler) Update(c *gin.Context) {
 		playURLs = existingEpisode.PlayURLs
 	}
 
+	chargeMode, ok := normalizeEpisodeChargeMode(req.ChargeMode)
+	if !ok {
+		response.Error(c, http.StatusBadRequest, "访问档位无效")
+		return
+	}
+
 	existingEpisode.Channel = channel
 	existingEpisode.ChannelID = req.ChannelID
 	existingEpisode.EpisodeNumber = *req.EpisodeNumber
 	existingEpisode.Name = name
 	existingEpisode.PlayURLs = playURLs
 	existingEpisode.DurationSeconds = req.DurationSeconds
+	existingEpisode.ChargeMode = chargeMode
 
 	if err := h.episodeRepo.Update(existingEpisode); err != nil {
 		oplog.Record(c, oplog.Entry{

@@ -76,6 +76,7 @@ CREATE TABLE `episodes` (
   `play_urls` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '播放地址',
   `duration_seconds` bigint DEFAULT NULL COMMENT '时长(秒)',
   `subtitle_urls` json DEFAULT NULL COMMENT '字幕地址列表(JSON格式)',
+  `charge_mode` varchar(32) DEFAULT NULL COMMENT '单集访问档位覆盖(空则继承视频)',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`id`) USING BTREE,
@@ -201,6 +202,7 @@ CREATE TABLE `videos` (
   `episode_count` bigint DEFAULT NULL COMMENT '集数',
   `is_completed` tinyint(1) DEFAULT '0' COMMENT '是否完结(0:未完结,1:已完结)',
   `is_update` tinyint(1) DEFAULT '0' COMMENT '是否有更新(0:无更新,1:有更新)',
+  `charge_mode` varchar(32) NOT NULL DEFAULT 'free' COMMENT '访问档位(free/member_only/pay_required)',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`id`),
@@ -209,10 +211,61 @@ CREATE TABLE `videos` (
   KEY `idx_release_date` (`release_date` DESC),
   KEY `idx_score` (`score` DESC),
   KEY `idx_type` (`type`),
+  KEY `idx_videos_charge_mode` (`charge_mode`),
   KEY `idx_country_mv` ((cast(`country_json` as char(32) array))),
   KEY `idx_tags_mv` ((cast(`tags_json` as char(32) array))),
   KEY `idx_director_mv` ((cast(`director_json` as char(32) array))),
   KEY `idx_actors_mv` ((cast(`actors_json` as char(32) array)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='视频表';
+
+-- ----------------------------
+-- Table structure for membership_redeem_codes（会员兑换码）
+-- ----------------------------
+DROP TABLE IF EXISTS `membership_redeem_codes`;
+CREATE TABLE `membership_redeem_codes` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `code` varchar(64) NOT NULL COMMENT '兑换码明文',
+  `plan_id` bigint NOT NULL COMMENT '套餐ID',
+  `plan_code` varchar(50) NOT NULL COMMENT '套餐代码快照',
+  `duration_days` int NOT NULL COMMENT '发放天数快照',
+  `redeem_deadline` datetime(3) NOT NULL COMMENT '兑换截止时间',
+  `issued_by_admin_id` bigint NOT NULL COMMENT '签发管理员ID',
+  `issued_by_admin_name` varchar(100) NOT NULL COMMENT '签发管理员名称快照',
+  `bound_user_id` bigint DEFAULT NULL COMMENT '兑换用户ID',
+  `bound_at` datetime(3) DEFAULT NULL COMMENT '兑换时间',
+  `is_bound` tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否已兑换',
+  `status` varchar(20) NOT NULL DEFAULT 'active' COMMENT '状态(active/revoked)',
+  `channel` varchar(100) DEFAULT NULL COMMENT '渠道备注',
+  `remark` text COMMENT '备注',
+  `membership_start_time` datetime(3) DEFAULT NULL COMMENT '发放会员开始时间快照',
+  `membership_end_time` datetime(3) DEFAULT NULL COMMENT '发放会员结束时间快照',
+  `created_at` datetime(3) DEFAULT NULL COMMENT '生成时间',
+  `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE KEY `uk_membership_redeem_codes_code` (`code`) USING BTREE,
+  KEY `idx_mrc_plan_id` (`plan_id`) USING BTREE,
+  KEY `idx_mrc_redeem_deadline` (`redeem_deadline`) USING BTREE,
+  KEY `idx_mrc_issued_by_admin_id` (`issued_by_admin_id`) USING BTREE,
+  KEY `idx_mrc_bound_user_id` (`bound_user_id`) USING BTREE,
+  KEY `idx_mrc_is_bound` (`is_bound`) USING BTREE,
+  KEY `idx_mrc_status` (`status`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='会员兑换码表';
+
+-- ----------------------------
+-- Table structure for system_settings（系统配置）
+-- ----------------------------
+DROP TABLE IF EXISTS `system_settings`;
+CREATE TABLE `system_settings` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `setting_key` varchar(64) NOT NULL COMMENT '配置键',
+  `setting_value` varchar(512) NOT NULL COMMENT '配置值',
+  `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
+  `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE KEY `uk_system_settings_key` (`setting_key`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='系统配置表';
+
+INSERT INTO `system_settings` (`setting_key`, `setting_value`, `created_at`, `updated_at`)
+VALUES ('membership_enabled', '1', NOW(3), NOW(3));
 
 SET FOREIGN_KEY_CHECKS = 1;
