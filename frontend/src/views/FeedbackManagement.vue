@@ -75,7 +75,7 @@
             <el-table-column prop="id" label="ID" :width="feedbackColWidth('id', 64)" />
             <el-table-column column-key="source" label="来源" :width="feedbackColWidth('source', 108)">
               <template #default="scope">
-                <el-tag size="small" :type="scope.row.source === 'search' ? 'warning' : 'primary'" effect="plain">
+                <el-tag size="small" :type="sourceTagType(scope.row.source)" effect="plain">
                   {{ scope.row.source_label || scope.row.source }}
                 </el-tag>
               </template>
@@ -152,7 +152,7 @@
         <el-descriptions :column="1" border size="small">
           <el-descriptions-item label="ID">{{ current.id }}</el-descriptions-item>
           <el-descriptions-item label="来源">
-            <el-tag size="small" :type="current.source === 'search' ? 'warning' : 'primary'" effect="plain">
+            <el-tag size="small" :type="sourceTagType(current.source)" effect="plain">
               {{ current.source_label || current.source }}
             </el-tag>
           </el-descriptions-item>
@@ -167,7 +167,7 @@
           <el-descriptions-item label="用户">{{ userDisplay(current) }}</el-descriptions-item>
           <el-descriptions-item label="用户ID">{{ current.user_id }}</el-descriptions-item>
           <el-descriptions-item label="视频标题">{{ current.video_title || '—' }}</el-descriptions-item>
-          <el-descriptions-item v-if="current.source === 'search'" label="搜索关键词">
+          <el-descriptions-item v-if="isSearchSource(current.source)" label="搜索关键词">
             {{ current.search_keyword || '—' }}
           </el-descriptions-item>
           <el-descriptions-item label="视频ID">{{ current.video_id || '—' }}</el-descriptions-item>
@@ -248,8 +248,17 @@ const props = defineProps({
 
 const sourceOptions = [
   { value: 'feedback', label: '主动反馈' },
-  { value: 'search', label: '搜索无结果' }
+  { value: 'search', label: '搜索无结果' },
+  { value: 'search_fuzzy', label: '搜索模糊命中' }
 ]
+
+const isSearchSource = (source) => source === 'search' || source === 'search_fuzzy'
+
+const sourceTagType = (source) => {
+  if (source === 'search') return 'warning'
+  if (source === 'search_fuzzy') return 'success'
+  return 'primary'
+}
 
 const statusOptions = [
   { value: 'pending', label: '待处理' },

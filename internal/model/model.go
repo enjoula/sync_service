@@ -353,14 +353,21 @@ func (Admin) TableName() string {
 
 // 用户反馈来源（与 video_service.feedbacks.source 一致）
 const (
-	FeedbackSourceFeedback = "feedback" // 用户主动纠错反馈
-	FeedbackSourceSearch   = "search"   // 搜索无结果自动记录
+	FeedbackSourceFeedback    = "feedback"     // 用户主动纠错反馈
+	FeedbackSourceSearch      = "search"       // 搜索无结果自动记录
+	FeedbackSourceSearchFuzzy = "search_fuzzy" // 搜索仅模糊命中（精确 LIKE 未命中）
 )
 
 // ValidFeedbackSources 合法来源
 var ValidFeedbackSources = map[string]string{
-	FeedbackSourceFeedback: "主动反馈",
-	FeedbackSourceSearch:   "搜索无结果",
+	FeedbackSourceFeedback:    "主动反馈",
+	FeedbackSourceSearch:      "搜索无结果",
+	FeedbackSourceSearchFuzzy: "搜索模糊命中",
+}
+
+// IsSearchFeedbackSource 是否为搜索类自动记录（无结果 / 模糊命中）
+func IsSearchFeedbackSource(source string) bool {
+	return source == FeedbackSourceSearch || source == FeedbackSourceSearchFuzzy
 }
 
 // IsValidFeedbackSource 校验来源是否合法
@@ -425,12 +432,12 @@ func IsValidFeedbackStatus(status string) bool {
 type VideoFeedback struct {
 	ID            int64      `gorm:"primaryKey;autoIncrement;comment:反馈ID" json:"id"`
 	UserID        int64      `gorm:"column:user_id;not null;index:idx_feedbacks_user_created,priority:1;comment:反馈/搜索用户ID" json:"user_id"`
-	Source        string     `gorm:"size:20;not null;default:feedback;index:idx_feedbacks_source_created,priority:1;comment:来源方式(feedback:主动反馈,search:搜索无结果)" json:"source"`
+	Source        string     `gorm:"size:20;not null;default:feedback;index:idx_feedbacks_source_created,priority:1;comment:来源方式(feedback:主动反馈,search:搜索无结果,search_fuzzy:搜索模糊命中)" json:"source"`
 	VideoID       *int64     `gorm:"column:video_id;index:idx_feedbacks_video_id;comment:视频ID(缺少视频/搜索无结果时可空)" json:"video_id"`
 	EpisodeID     *int64     `gorm:"column:episode_id;comment:剧集ID(可选)" json:"episode_id"`
 	EpisodeNumber *int64     `gorm:"column:episode_number;comment:集数编号(可选)" json:"episode_number"`
 	VideoTitle    string     `gorm:"size:255;comment:视频标题快照或缺失/搜索视频名称" json:"video_title"`
-	SearchKeyword string     `gorm:"column:search_keyword;size:255;index:idx_feedbacks_search_keyword;comment:搜索关键词(source=search时填写)" json:"search_keyword"`
+	SearchKeyword string     `gorm:"column:search_keyword;size:255;index:idx_feedbacks_search_keyword;comment:搜索关键词(source=search/search_fuzzy时填写)" json:"search_keyword"`
 	ProblemType   string     `gorm:"size:32;not null;index:idx_feedbacks_type_status,priority:1;comment:问题类型" json:"problem_type"`
 	Content       string     `gorm:"type:text;not null;comment:问题描述或搜索说明" json:"content"`
 	Contact       string     `gorm:"size:100;comment:联系方式(可选)" json:"contact"`

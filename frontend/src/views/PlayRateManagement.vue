@@ -27,7 +27,7 @@
         </el-form-item>
       </el-form>
       <div class="hint">
-        仅展示当前仍生效的 IP 封禁（默认约 3 小时）。「触发账号」为触发封禁时的用户；旧封禁记录可能无账号信息。
+        仅展示当前仍生效的 IP 封禁（默认约 24 小时）。「触发账号」为触发封禁时的用户；旧封禁记录可能无账号信息。
       </div>
     </el-card>
 
@@ -152,7 +152,7 @@ const editForm = reactive({
   key: '',
   ip: '',
   account: '',
-  ttl_seconds: 10800
+  ttl_seconds: 86400
 })
 
 const formatTTL = (sec) => {
@@ -220,7 +220,7 @@ const openEdit = (row) => {
   editForm.key = row.key
   editForm.ip = row.ip || ''
   editForm.account = accountText(row)
-  editForm.ttl_seconds = row.ttl_seconds > 0 ? Number(row.ttl_seconds) : 10800
+  editForm.ttl_seconds = row.ttl_seconds > 0 ? Number(row.ttl_seconds) : 86400
   editVisible.value = true
 }
 

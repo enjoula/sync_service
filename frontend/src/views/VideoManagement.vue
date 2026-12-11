@@ -243,7 +243,12 @@
             </el-table-column>
             <el-table-column prop="channel" label="渠道" :width="episodeColWidth('channel', 120)" show-overflow-tooltip />
             <el-table-column prop="play_urls" label="播放地址" :width="episodeColWidth('play_urls', 280)" show-overflow-tooltip />
-            <el-table-column prop="duration_seconds" label="时长(秒)" :width="episodeColWidth('duration_seconds', 100)" />
+            <el-table-column prop="created_at" label="添加时间" :width="episodeColWidth('created_at', 165)" show-overflow-tooltip>
+              <template #default="scope">{{ scope.row.created_at || '—' }}</template>
+            </el-table-column>
+            <el-table-column prop="updated_at" label="修改时间" :width="episodeColWidth('updated_at', 165)" show-overflow-tooltip>
+              <template #default="scope">{{ scope.row.updated_at || '—' }}</template>
+            </el-table-column>
             <el-table-column v-if="canWrite" column-key="actions" label="操作" :width="episodeColWidth('actions', 150)" fixed="right">
               <template #default="scope">
                 <el-button size="small" type="primary" @click="openEpisodeForm(scope.row)">

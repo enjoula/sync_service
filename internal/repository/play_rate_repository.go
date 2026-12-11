@@ -172,7 +172,7 @@ func (r *playRateRepository) Update(ctx context.Context, key string, ttlSeconds 
 
 	switch rec.Kind {
 	case PlayRateKindBan:
-		ttl := int64(10800)
+		ttl := int64(86400)
 		if ttlSeconds != nil {
 			ttl = *ttlSeconds
 		}

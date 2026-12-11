@@ -94,6 +94,9 @@ func buildFeedbackHandledMessage(req NotifyFeedbackHandledRequest) (string, stri
 	case model.FeedbackSourceSearch:
 		title = "您搜索的内容已有处理结果"
 		lead = fmt.Sprintf("您此前搜索「%s」未找到结果，现已处理：%s。", subject, statusLabel)
+	case model.FeedbackSourceSearchFuzzy:
+		title = "您搜索的内容已有处理结果"
+		lead = fmt.Sprintf("您此前搜索「%s」经模糊匹配命中相关内容，现已处理：%s。", subject, statusLabel)
 	default:
 		title = "您的反馈已有处理结果"
 		problemLabel := model.ValidFeedbackTypes[req.ProblemType]
